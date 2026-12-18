@@ -31,11 +31,11 @@ class BuiltInOutlineIconsTest {
     }
 
     @Test
-    fun `resolveOutlineGlyph maps Steam to gamepad and Subaru to generic car`() {
-        assertEquals(OutlineGlyph.GAME_DISCORD, resolveOutlineGlyph("com.valvesoftware.android.steam.community", "Steam"))
-        assertEquals(OutlineGlyph.CAR, resolveOutlineGlyph("ca.subaru.telematics.remote", "MySubaru"))
-        assertEquals(OutlineGlyph.CAR, resolveOutlineGlyph("com.subaru.oneapp", "Subaru Connect"))
-        assertEquals(OutlineGlyph.CAR, resolveOutlineGlyph("com.example.other", "Subaru Starlink"))
+    fun `resolveOutlineGlyph matches Steam and Subaru apps to filled brand glyphs`() {
+        assertEquals(OutlineGlyph.STEAM, resolveOutlineGlyph("com.valvesoftware.android.steam.community", "Steam"))
+        assertEquals(OutlineGlyph.SUBARU, resolveOutlineGlyph("ca.subaru.telematics.remote", "MySubaru"))
+        assertEquals(OutlineGlyph.SUBARU, resolveOutlineGlyph("com.subaru.oneapp", "SubaruConnect"))
+        assertEquals(OutlineGlyph.SUBARU, resolveOutlineGlyph("com.example.other", "Subaru Starlink"))
     }
 
     @Test
