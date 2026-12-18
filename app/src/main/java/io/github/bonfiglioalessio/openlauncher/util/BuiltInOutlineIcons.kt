@@ -61,6 +61,8 @@ enum class OutlineGlyph {
     HEART_FITNESS,
     WEATHER,
     HOME_LAUNCHER,
+    STEAM,
+    SUBARU,
 }
 
 private val PACKAGE_GLYPH_MAP: Map<String, OutlineGlyph> = mapOf(
@@ -122,9 +124,6 @@ private val PACKAGE_GLYPH_MAP: Map<String, OutlineGlyph> = mapOf(
     "com.twitter.android" to OutlineGlyph.SOCIAL_X,
     "com.zhiliaoapp.musically" to OutlineGlyph.MUSIC_NOTE,
     "com.discord" to OutlineGlyph.GAME_DISCORD,
-    "com.valvesoftware.android.steam.community" to OutlineGlyph.GAME_DISCORD,
-    "ca.subaru.telematics.remote" to OutlineGlyph.CAR,
-    "com.subaru.oneapp" to OutlineGlyph.CAR,
     "tv.twitch.android.app" to OutlineGlyph.VIDEO_STREAM,
     "com.netflix.mediaclient" to OutlineGlyph.VIDEO_STREAM,
     "com.amazon.avod.thirdpartyclient" to OutlineGlyph.VIDEO_STREAM,
@@ -147,6 +146,9 @@ private val PACKAGE_GLYPH_MAP: Map<String, OutlineGlyph> = mapOf(
     "com.strava" to OutlineGlyph.HEART_FITNESS,
     "com.google.android.apps.fitness" to OutlineGlyph.HEART_FITNESS,
     "io.github.bonfiglioalessio.openlauncher" to OutlineGlyph.HOME_LAUNCHER,
+    "com.valvesoftware.android.steam.community" to OutlineGlyph.STEAM,
+    "ca.subaru.telematics.remote" to OutlineGlyph.SUBARU,
+    "com.subaru.oneapp" to OutlineGlyph.SUBARU,
 )
 
 private val KEYWORD_RULES: List<Pair<List<String>, OutlineGlyph>> = listOf(
@@ -170,7 +172,7 @@ private val KEYWORD_RULES: List<Pair<List<String>, OutlineGlyph>> = listOf(
     listOf("clock", "orologio") to OutlineGlyph.CLOCK,
     listOf("calendar", "calendario") to OutlineGlyph.CALENDAR,
     listOf("browser") to OutlineGlyph.BROWSER_GLOBE,
-    listOf("subaru") to OutlineGlyph.CAR,
+    listOf("subaru") to OutlineGlyph.SUBARU,
 )
 
 fun resolveOutlineGlyph(packageName: String, appLabel: String? = null): OutlineGlyph? {
@@ -710,7 +712,127 @@ private fun drawGlyph(
             }
             canvas.drawPath(house, stroke)
         }
+
+        OutlineGlyph.STEAM -> {
+            canvas.drawPath(steamGlyphPath, fill)
+        }
+
+        OutlineGlyph.SUBARU -> {
+            canvas.drawPath(subaruGlyphPath, fill)
+        }
     }
+}
+
+// Steam mark traced from the brand reference PNG (24x24 viewBox path data).
+private const val STEAM_SVG_PATH = "M14.27 18.54C13.21 18.31 12.39 17.66 11.93 16.68C11.85 16.52 11.77 16.31 11.75 16.23C11.73 16.09 11.7 16.07 11.38 15.96C11.2 15.9 9.82 15.43 8.34 14.93L5.63 14.01L5.35 14.18C4.89 14.46 4.48 14.56 3.87 14.56C3.44 14.56 3.27 14.54 2.98 14.45C2.07 14.15 1.34 13.37 1.09 12.42C1 12.09 1 11.38 1.09 11.02C1.34 10.08 2.1 9.28 3.05 8.99C3.48 8.86 4.17 8.85 4.6 8.96C5.53 9.2 6.35 9.99 6.62 10.89L6.68 11.09L9.61 12.08L12.55 13.07L12.7 12.94C13.24 12.5 13.82 12.24 14.44 12.15L14.82 12.09L15.27 10.77C15.64 9.65 15.71 9.4 15.71 9.13C15.71 8.25 16.14 7.3 16.85 6.63C17.85 5.69 19.27 5.38 20.57 5.83C21.14 6.03 21.46 6.23 21.95 6.72C22.44 7.21 22.63 7.52 22.85 8.12C22.99 8.52 23 8.57 23 9.28C23 9.99 22.99 10.04 22.85 10.44C22.65 11 22.45 11.33 22.03 11.77C21.66 12.16 21.22 12.47 20.8 12.65C20.63 12.72 20.18 13.06 19.33 13.79L18.11 14.83L18.13 15.2C18.22 16.69 17.19 18.1 15.73 18.49C15.33 18.59 14.65 18.62 14.27 18.54ZM14.94 17.72C15.8 17.46 16.39 16.81 16.53 15.96C16.68 15.04 16.15 14.07 15.28 13.66C15 13.54 14.9 13.52 14.44 13.5C14.1 13.49 13.93 13.5 13.96 13.53C13.99 13.55 14.27 13.66 14.6 13.77C15.32 14.01 15.54 14.16 15.76 14.62C15.9 14.91 15.92 14.99 15.92 15.33C15.92 15.63 15.89 15.77 15.81 15.95C15.47 16.7 14.59 17.07 13.82 16.79C13.18 16.56 12.31 16.27 12.31 16.29C12.31 16.31 12.37 16.44 12.44 16.59C12.59 16.92 13.06 17.39 13.39 17.55C13.89 17.8 14.46 17.86 14.94 17.72ZM4.35 13.68C4.52 13.65 4.5 13.63 3.99 13.46C3.76 13.39 3.49 13.27 3.38 13.19C2.96 12.91 2.74 12.46 2.74 11.9C2.74 11.04 3.43 10.36 4.29 10.36C4.56 10.37 4.73 10.4 5.11 10.54C5.37 10.64 5.6 10.71 5.63 10.7C5.72 10.67 5.14 10.11 4.86 9.96C3.75 9.37 2.39 9.93 2 11.14C1.88 11.53 1.92 12.18 2.09 12.54C2.35 13.09 2.84 13.5 3.42 13.65C3.69 13.72 4.1 13.74 4.35 13.68ZM20.25 11.98C21.46 11.6 22.29 10.37 22.2 9.11C22.09 7.61 20.86 6.45 19.37 6.46C18.55 6.46 17.91 6.73 17.33 7.32C16.72 7.93 16.49 8.55 16.53 9.42C16.56 10.01 16.67 10.37 16.95 10.81C17.67 11.92 18.97 12.38 20.25 11.98ZM18.81 11.26C18.24 11.11 17.78 10.71 17.5 10.14C17.37 9.85 17.36 9.79 17.36 9.3C17.36 8.81 17.37 8.76 17.5 8.47C17.89 7.67 18.65 7.22 19.52 7.28C20.68 7.37 21.57 8.51 21.36 9.64C21.14 10.82 19.97 11.57 18.81 11.26Z"
+
+private const val SUBARU_SVG_PATH = "M5.4 6.9C6.24 9 7.64 10.5 9.6 11.4C7.64 12.3 6.24 13.8 5.4 15.9C4.56 13.8 3.16 12.3 1.2 11.4C3.16 10.5 4.56 9 5.4 6.9ZM9.9 14.6C10.5 15.63 11.5 16.36 12.9 16.8C11.5 17.24 10.5 17.97 9.9 19C9.3 17.97 8.3 17.24 6.9 16.8C8.3 16.36 9.3 15.63 9.9 14.6ZM14.3 10.1C14.9 11.13 15.9 11.86 17.3 12.3C15.9 12.74 14.9 13.47 14.3 14.5C13.7 13.47 12.7 12.74 11.3 12.3C12.7 11.86 13.7 11.13 14.3 10.1ZM20.8 10C21.34 11.12 22.24 11.92 23.5 12.4C22.24 12.88 21.34 13.68 20.8 14.8C20.26 13.68 19.36 12.88 18.1 12.4C19.36 11.92 20.26 11.12 20.8 10ZM19.2 6.1C19.8 7.22 20.8 8.02 22.2 8.5C20.8 8.98 19.8 9.78 19.2 10.9C18.6 9.78 17.6 8.98 16.2 8.5C17.6 8.02 18.6 7.22 19.2 6.1ZM16.9 14.3C17.5 15.33 18.5 16.06 19.9 16.5C18.5 16.94 17.5 17.67 16.9 18.7C16.3 17.67 15.3 16.94 13.9 16.5C15.3 16.06 16.3 15.33 16.9 14.3Z"
+
+private val steamGlyphPath: Path by lazy { parseSvgPathData(STEAM_SVG_PATH) }
+
+private val subaruGlyphPath: Path by lazy { parseSvgPathData(SUBARU_SVG_PATH) }
+
+/**
+ * Parses the subset of the SVG path grammar used by the brand glyphs (M/m, L/l, H/h, V/v,
+ * C/c, S/s, Z/z). Coordinates stay in the 24x24 viewBox space shared by the other glyphs.
+ */
+private fun parseSvgPathData(data: String): Path {
+    val path = Path()
+    val tokens = Regex("[MmLlHhVvCcSsZz]|[-+]?(?:\\d*\\.\\d+|\\d+\\.?)(?:[eE][-+]?\\d+)?").findAll(data).map { it.value }.toList()
+    var i = 0
+    var cmd = '?'
+    var x = 0f
+    var y = 0f
+    var startX = 0f
+    var startY = 0f
+    var ctrlX = 0f
+    var ctrlY = 0f
+    var lastCmd = '?'
+    fun readNum(): Float = tokens[i++].toFloat()
+    while (i < tokens.size) {
+        val token = tokens[i]
+        if (token.length == 1 && token[0].isLetter()) {
+            cmd = token[0]
+            i++
+            if (cmd == 'Z' || cmd == 'z') {
+                path.close()
+                x = startX
+                y = startY
+                lastCmd = cmd
+                continue
+            }
+        }
+        when (cmd) {
+            'M' -> { x = readNum(); y = readNum(); path.moveTo(x, y); startX = x; startY = y; cmd = 'L'; lastCmd = 'M' }
+            'm' -> { x += readNum(); y += readNum(); path.moveTo(x, y); startX = x; startY = y; cmd = 'l'; lastCmd = 'm' }
+            'L' -> { x = readNum(); y = readNum(); path.lineTo(x, y); lastCmd = 'L' }
+            'l' -> { x += readNum(); y += readNum(); path.lineTo(x, y); lastCmd = 'l' }
+            'H' -> { x = readNum(); path.lineTo(x, y); lastCmd = 'H' }
+            'h' -> { x += readNum(); path.lineTo(x, y); lastCmd = 'h' }
+            'V' -> { y = readNum(); path.lineTo(x, y); lastCmd = 'V' }
+            'v' -> { y += readNum(); path.lineTo(x, y); lastCmd = 'v' }
+            'C' -> {
+                val x1 = readNum()
+                val y1 = readNum()
+                val x2 = readNum()
+                val y2 = readNum()
+                val nx = readNum()
+                val ny = readNum()
+                path.cubicTo(x1, y1, x2, y2, nx, ny)
+                ctrlX = x2
+                ctrlY = y2
+                x = nx
+                y = ny
+                lastCmd = 'C'
+            }
+            'c' -> {
+                val x1 = x + readNum()
+                val y1 = y + readNum()
+                val x2 = x + readNum()
+                val y2 = y + readNum()
+                val nx = x + readNum()
+                val ny = y + readNum()
+                path.cubicTo(x1, y1, x2, y2, nx, ny)
+                ctrlX = x2
+                ctrlY = y2
+                x = nx
+                y = ny
+                lastCmd = 'c'
+            }
+            'S' -> {
+                val smooth = lastCmd == 'C' || lastCmd == 'c' || lastCmd == 'S' || lastCmd == 's'
+                val x1 = if (smooth) 2 * x - ctrlX else x
+                val y1 = if (smooth) 2 * y - ctrlY else y
+                val x2 = readNum()
+                val y2 = readNum()
+                val nx = readNum()
+                val ny = readNum()
+                path.cubicTo(x1, y1, x2, y2, nx, ny)
+                ctrlX = x2
+                ctrlY = y2
+                x = nx
+                y = ny
+                lastCmd = 'S'
+            }
+            's' -> {
+                val smooth = lastCmd == 'C' || lastCmd == 'c' || lastCmd == 'S' || lastCmd == 's'
+                val x1 = if (smooth) 2 * x - ctrlX else x
+                val y1 = if (smooth) 2 * y - ctrlY else y
+                val x2 = x + readNum()
+                val y2 = y + readNum()
+                val nx = x + readNum()
+                val ny = y + readNum()
+                path.cubicTo(x1, y1, x2, y2, nx, ny)
+                ctrlX = x2
+                ctrlY = y2
+                x = nx
+                y = ny
+                lastCmd = 's'
+            }
+            else -> error("Unsupported SVG path command '$cmd'")
+        }
+    }
+    return path
 }
 
 internal fun extractAlphaOutline(
