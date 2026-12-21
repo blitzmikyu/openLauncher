@@ -103,8 +103,12 @@ if [[ -n "$prs" ]]; then
       continue
     fi
     # Drop a "[Feature]"-style tag; a title that is only a tag keeps its text.
+    # Zero-width characters go first: a pasted title can carry one in place of
+    # the opening "[" (#48 read "\u200BFeature Request] ..."), so the tag is also
+    # dropped when only its closing "]" survived.
+    title="$(perl -CSD -pe 's/[\x{200B}-\x{200D}\x{2060}\x{FEFF}]//g' <<<"$title")"
     title="$(sed -E 's/^[[:space:]]+|[[:space:]]+$//g' <<<"$title")"
-    stripped="$(sed -E 's/^\[[^]]*\][[:space:]]*//' <<<"$title")"
+    stripped="$(sed -E 's/^\[?[^][]*\][[:space:]]*//' <<<"$title")"
     if [[ -n "$stripped" ]]; then
       title="$stripped"
     else
