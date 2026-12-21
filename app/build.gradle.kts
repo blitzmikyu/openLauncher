@@ -26,8 +26,8 @@ android {
         applicationId = "io.github.bonfiglioalessio.openlauncher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 30
-        versionName = "1.7.0-rc.2"
+        versionCode = 31
+        versionName = "1.7.0-rc.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
