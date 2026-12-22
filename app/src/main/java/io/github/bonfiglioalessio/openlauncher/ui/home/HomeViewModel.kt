@@ -621,7 +621,13 @@ class HomeViewModel internal constructor(
         }
     }
 
-    fun privateSpaceSettingsIntent(): IntentSender? = appRepository.privateSpaceSettingsIntent()
+    fun privateSpaceSettingsIntent(): IntentSender? {
+        val intent = appRepository.privateSpaceSettingsIntent()
+        if (intent != null) {
+            appRepository.markForceRefreshOnNextResume()
+        }
+        return intent
+    }
 
     fun openRecentInstalls() {
         _uiMode.value = HomeUiMode.RecentInstalls
@@ -920,7 +926,16 @@ class HomeViewModel internal constructor(
         }
     }
 
+    fun notifyAppInfoOpened(app: AppInfo) {
+        appRepository.markPendingPackageCheck(app.packageName, app.userSerialNumber)
+    }
+
+    fun notifyUninstallRequested(app: AppInfo) {
+        appRepository.markPendingUninstall(app.packageName, app.userSerialNumber)
+    }
+
     fun refreshAppsOnResume(minIntervalMs: Long = 15_000L) {
+        appRepository.reconcilePendingUninstalls()
         viewModelScope.launch(ioDispatcher) {
             appRepository.refreshAppsIfStale(minIntervalMs)
         }

@@ -118,6 +118,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.HomeSearchBar
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeShortcutRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeWidgetCarousel
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
+import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconGeneration
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.mediaDismissKey
@@ -204,6 +205,7 @@ fun HomeScreen(
     val haptic = LocalHapticFeedback.current
     val modals = rememberHomeModalState()
     var activeIconPackKey by remember { mutableStateOf(AppIconCache.activeIconPackPackage()) }
+    val iconGeneration by AppIconCache.iconGeneration.collectAsStateWithLifecycle()
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var isTorchOn by remember { mutableStateOf(false) }
     val carouselBoundsHolder = remember { object { var rect: Rect = Rect.Zero } }
@@ -390,7 +392,7 @@ fun HomeScreen(
     }
 
     // Pre-warm Home app & top-4 folder preview icons immediately, then warm all drawer icons in one IO pass
-    LaunchedEffect(homeEntries, appIndex, activeIconPackKey, homePrefs.showQuickButton, homePrefs.quickButtonTapAction) {
+    LaunchedEffect(homeEntries, appIndex, activeIconPackKey, iconGeneration, homePrefs.showQuickButton, homePrefs.quickButtonTapAction) {
         if (homeEntries.isEmpty() && appIndex.flatRows.isEmpty()) return@LaunchedEffect
         val sizePx = with(density) { 32.dp.roundToPx() }
         val densityDpi = resources.displayMetrics.densityDpi
@@ -630,6 +632,7 @@ fun HomeScreen(
     CompositionLocalProvider(
         LocalUse24hClock provides use24hClock,
         LocalIconPackKey provides activeIconPackKey,
+        LocalIconGeneration provides iconGeneration,
         LocalOverlayText provides if (homeDarkText) LightWallpaperOverlayText else WallpaperOverlayText,
         LocalInvertOutlineIcons provides homeDarkText,
     ) {

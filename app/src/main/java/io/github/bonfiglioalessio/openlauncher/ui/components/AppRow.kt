@@ -84,6 +84,8 @@ import kotlin.math.roundToInt
 
 val LocalIconPackKey = compositionLocalOf<String?> { null }
 
+val LocalIconGeneration = compositionLocalOf { 0 }
+
 /**
  * True on light surfaces (light-theme sheets): the built-in outline pack is drawn white with a
  * dark shadow, so it is inverted there to dark strokes with a light halo to stay visible.
@@ -122,18 +124,19 @@ fun AppIcon(
     val sizePx = with(density) { size.roundToPx() }
     val densityDpi = LocalResources.current.displayMetrics.densityDpi
     val iconPackKey = LocalIconPackKey.current
+    val iconGeneration = LocalIconGeneration.current
 
     val launcherApps = remember(context) {
         context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     }
     val iconOverride = remember(app.iconOverrideId) { AppIconOverride.parse(app.iconOverrideId) }
-    var iconBitmap by remember(app.appKey, sizePx, iconPackKey, app.iconOverrideId) {
+    var iconBitmap by remember(app.appKey, sizePx, iconPackKey, iconGeneration, app.iconOverrideId) {
         mutableStateOf(
             AppIconCache.getIfCached(app.packageName, app.userSerialNumber, sizePx, iconOverride?.id),
         )
     }
     if (iconBitmap == null) {
-        LaunchedEffect(app.appKey, sizePx, iconPackKey, app.iconOverrideId) {
+        LaunchedEffect(app.appKey, sizePx, iconPackKey, iconGeneration, app.iconOverrideId) {
             iconBitmap = AppIconCache.loadIcon(
                 launcherApps = launcherApps,
                 packageName = app.packageName,

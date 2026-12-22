@@ -13,6 +13,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 
@@ -70,15 +73,19 @@ object AppIconCache {
     @Volatile
     private var packGeneration: Int = 0
 
+    private val _iconGeneration = MutableStateFlow(0)
+    val iconGeneration: StateFlow<Int> = _iconGeneration.asStateFlow()
+
     private val cache = object : LruCache<String, ImageBitmap>(MAX_SIZE_KB) {
         override fun sizeOf(key: String, value: ImageBitmap): Int = iconBitmapSizeKb(value)
     }
 
-    fun setActiveIconPack(pack: LoadedIconPack?) {
-        if (builtInOutlineEnabled || activeIconPack?.packageName != pack?.packageName) {
+    fun setActiveIconPack(pack: LoadedIconPack?, force: Boolean = false) {
+        if (force || builtInOutlineEnabled || activeIconPack?.packageName != pack?.packageName) {
             builtInOutlineEnabled = false
             activeIconPack = pack
             packGeneration++
+            _iconGeneration.value = packGeneration
             cache.evictAll()
         }
     }
@@ -88,6 +95,7 @@ object AppIconCache {
             builtInOutlineEnabled = true
             activeIconPack = null
             packGeneration++
+            _iconGeneration.value = packGeneration
             cache.evictAll()
         }
     }
@@ -384,6 +392,8 @@ object AppIconCache {
     }
 
     fun clear() {
+        packGeneration++
+        _iconGeneration.value = packGeneration
         cache.evictAll()
     }
 

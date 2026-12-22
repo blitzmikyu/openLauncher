@@ -326,9 +326,36 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `refreshAppsOnResume delegates to refreshAppsIfStale`() {
+    fun `refreshAppsOnResume delegates to refreshAppsIfStale and reconciles pending uninstalls`() {
         viewModel.refreshAppsOnResume(12_345L)
+        verify { appRepository.reconcilePendingUninstalls() }
         verify { appRepository.refreshAppsIfStale(12_345L) }
+    }
+
+    @Test
+    fun `notifyUninstallRequested marks pending uninstall in repository`() {
+        val target = app("Work Slack", "com.slack", serial = 10L, isWork = true)
+        viewModel.notifyUninstallRequested(target)
+        verify(exactly = 1) { appRepository.markPendingUninstall("com.slack", 10L) }
+    }
+
+    @Test
+    fun `notifyAppInfoOpened marks pending package check in repository`() {
+        val target = app("Settings", "com.android.settings", serial = 0L)
+        viewModel.notifyAppInfoOpened(target)
+        verify(exactly = 1) { appRepository.markPendingPackageCheck("com.android.settings", 0L) }
+    }
+
+    @Test
+    fun `privateSpaceSettingsIntent forces refresh on next resume only when intent is non-null`() {
+        every { appRepository.privateSpaceSettingsIntent() } returns null
+        assertNull(viewModel.privateSpaceSettingsIntent())
+        verify(exactly = 0) { appRepository.markForceRefreshOnNextResume() }
+
+        val sender = mockk<android.content.IntentSender>(relaxed = true)
+        every { appRepository.privateSpaceSettingsIntent() } returns sender
+        assertEquals(sender, viewModel.privateSpaceSettingsIntent())
+        verify(exactly = 1) { appRepository.markForceRefreshOnNextResume() }
     }
 
     @Test

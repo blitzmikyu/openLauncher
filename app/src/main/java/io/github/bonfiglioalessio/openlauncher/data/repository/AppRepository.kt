@@ -25,10 +25,14 @@ import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
+import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
+import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -87,11 +91,17 @@ class AppRepository @Inject constructor(
     private val callbackHandler = Handler(callbackThread.looper)
     private val listLock = Any()
 
+    private var callbackRegistrations = 0
+    private val pendingUninstalls = HashMap<Pair<String, Long>, Long>()
+
     @Volatile
-    private var isCallbackRegistered = false
+    private var pendingUninstallJob: Job? = null
 
     @Volatile
     private var lastRefreshElapsedMs: Long = 0L
+
+    @Volatile
+    private var forceRefreshOnNextResume: Boolean = false
 
     private val _appList = MutableStateFlow<List<AppInfo>>(emptyList())
     val appList: StateFlow<List<AppInfo>> = _appList.asStateFlow()
@@ -214,20 +224,155 @@ class AppRepository @Inject constructor(
         }
     }
 
+    internal fun maybeReloadActiveIconPack(packageName: String, removed: Boolean = false) {
+        val activePack = AppIconCache.activeIconPackPackage() ?: return
+        if (activePack == BUILTIN_OUTLINE_ICON_PACK || activePack != packageName) return
+        repositoryScope.launch {
+            if (removed) {
+                if (AppIconCache.activeIconPackPackage() == packageName) {
+                    AppIconCache.setActiveIconPack(null, force = true)
+                }
+            } else {
+                val reloaded = IconPackManager.loadIconPack(context, packageName)
+                if (AppIconCache.activeIconPackPackage() == packageName) {
+                    AppIconCache.setActiveIconPack(reloaded, force = true)
+                }
+            }
+        }
+    }
+
+    internal fun handlePackageRemoved(packageName: String, profile: UserHandle) {
+        val serial = serialForUser(profile)
+        synchronized(listLock) {
+            if (serial >= 0L) {
+                pendingUninstalls.remove(packageName to serial)
+            } else {
+                pendingUninstalls.keys.removeAll { it.first == packageName }
+            }
+        }
+        AppIconCache.evict(packageName, if (serial >= 0L) serial else null)
+        maybeReloadActiveIconPack(packageName, removed = true)
+        if (serial < 0L) {
+            repositoryScope.launch { refreshApps() }
+            return
+        }
+        removePackageFromMemory(packageName, serial)
+        removePackageData(packageName, serial)
+    }
+
+    internal fun handlePackageBroadcast(action: String?, packageName: String?, replacing: Boolean) {
+        if (packageName.isNullOrBlank()) return
+        val primaryProfile = Process.myUserHandle()
+        when (action) {
+            Intent.ACTION_PACKAGE_REMOVED -> {
+                if (!replacing) handlePackageRemoved(packageName, primaryProfile)
+            }
+            Intent.ACTION_PACKAGE_FULLY_REMOVED -> {
+                handlePackageRemoved(packageName, primaryProfile)
+            }
+            Intent.ACTION_PACKAGE_ADDED -> {
+                if (!replacing) {
+                    upsertPackage(packageName, primaryProfile, removeIfEmpty = false)
+                    maybeReloadActiveIconPack(packageName, removed = false)
+                }
+            }
+            Intent.ACTION_PACKAGE_CHANGED -> {
+                val serial = serialForUser(primaryProfile)
+                AppIconCache.evict(packageName, if (serial >= 0L) serial else null)
+                upsertPackage(packageName, primaryProfile, removeIfEmpty = true)
+                maybeReloadActiveIconPack(packageName, removed = false)
+            }
+        }
+    }
+
+    internal fun handleProfileOrLocaleBroadcast(action: String?) {
+        if (action == Intent.ACTION_LOCALE_CHANGED) {
+            AppIconCache.clear()
+        }
+        refreshApps()
+    }
+
+    fun markForceRefreshOnNextResume() {
+        forceRefreshOnNextResume = true
+    }
+
+    fun markPendingPackageCheck(packageName: String, userSerial: Long) {
+        markPendingUninstall(packageName, userSerial)
+    }
+
+    fun markPendingUninstall(packageName: String, userSerial: Long) {
+        if (packageName.isBlank() || userSerial < 0L) return
+        synchronized(listLock) {
+            pendingUninstalls[packageName to userSerial] = SystemClock.elapsedRealtime()
+        }
+    }
+
+    internal fun verifyPendingUninstallsNow(nowElapsedMs: Long = SystemClock.elapsedRealtime()): Int {
+        val snapshot = synchronized(listLock) {
+            pendingUninstalls.entries.removeAll { (_, requestedAt) ->
+                nowElapsedMs - requestedAt > PENDING_UNINSTALL_TTL_MS
+            }
+            pendingUninstalls.keys.toList()
+        }
+        for ((pkg, serial) in snapshot) {
+            val profile = userHandleForSerial(serial)
+            val activities = runCatching { launcherApps.getActivityList(pkg, profile) }.getOrNull()
+            if (activities != null && activities.isEmpty()) {
+                handlePackageRemoved(pkg, profile)
+            } else if (activities != null) {
+                val existingSignature = _appList.value
+                    .filter { it.packageName == pkg && it.userSerialNumber == serial }
+                    .map { it.activityClassName to it.appLabel }
+                    .sortedBy { it.first }
+                val currentSignature = activities
+                    .map { it.componentName.className to it.label.toString() }
+                    .distinctBy { it.first }
+                    .sortedBy { it.first }
+                if (existingSignature != currentSignature) {
+                    AppIconCache.evict(pkg, serial)
+                    upsertPackage(pkg, profile, removeIfEmpty = true)
+                    synchronized(listLock) {
+                        pendingUninstalls.remove(pkg to serial)
+                    }
+                }
+            }
+        }
+        return synchronized(listLock) { pendingUninstalls.size }
+    }
+
+    fun reconcilePendingUninstalls() {
+        val runEntries = synchronized(listLock) {
+            if (pendingUninstalls.isEmpty()) return
+            pendingUninstalls.toMap()
+        }
+        pendingUninstallJob?.cancel()
+        pendingUninstallJob = repositoryScope.launch {
+            val remaining = verifyPendingUninstallsNow()
+            if (remaining > 0) {
+                delay(PENDING_UNINSTALL_RETRY_DELAY_MS)
+                verifyPendingUninstallsNow()
+                synchronized(listLock) {
+                    for ((key, requestedAt) in runEntries) {
+                        if (pendingUninstalls[key] == requestedAt) {
+                            pendingUninstalls.remove(key)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private val callback = object : LauncherApps.Callback() {
         override fun onPackageRemoved(packageName: String?, user: UserHandle?) {
             packageName ?: return
-            val profile = user ?: Process.myUserHandle()
-            val serial = serialForUser(profile)
-            AppIconCache.evict(packageName, if (serial >= 0L) serial else null)
-            removePackageFromMemory(packageName, serial)
-            removePackageData(packageName, serial)
+            handlePackageRemoved(packageName, user ?: Process.myUserHandle())
         }
 
         override fun onPackageAdded(packageName: String?, user: UserHandle?) {
             packageName ?: return
             val profile = user ?: Process.myUserHandle()
             upsertPackage(packageName, profile, removeIfEmpty = false)
+            maybeReloadActiveIconPack(packageName, removed = false)
         }
 
         override fun onPackageChanged(packageName: String?, user: UserHandle?) {
@@ -236,6 +381,7 @@ class AppRepository @Inject constructor(
             val serial = serialForUser(profile)
             AppIconCache.evict(packageName, if (serial >= 0L) serial else null)
             upsertPackage(packageName, profile, removeIfEmpty = true)
+            maybeReloadActiveIconPack(packageName, removed = false)
         }
 
         override fun onPackagesAvailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) {
@@ -244,6 +390,7 @@ class AppRepository @Inject constructor(
             packageNames?.forEach {
                 AppIconCache.evict(it, if (serial >= 0L) serial else null)
                 upsertPackage(it, profile, removeIfEmpty = true)
+                maybeReloadActiveIconPack(it, removed = false)
             }
         }
 
@@ -276,19 +423,33 @@ class AppRepository @Inject constructor(
 
     private val profileReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
+            val action = intent?.action
             repositoryScope.launch {
-                refreshApps()
+                handleProfileOrLocaleBroadcast(action)
+            }
+        }
+    }
+
+    private val packageReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val action = intent?.action ?: return
+            val packageName = intent.data?.schemeSpecificPart?.takeIf { it.isNotBlank() } ?: return
+            val replacing = intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+            callbackHandler.post {
+                handlePackageBroadcast(action, packageName, replacing)
             }
         }
     }
 
     fun registerCallback() {
-        synchronized(listLock) {
-            if (isCallbackRegistered) return
-            isCallbackRegistered = true
+        val shouldRegister = synchronized(listLock) {
+            callbackRegistrations += 1
+            callbackRegistrations == 1
         }
-        launcherApps.registerCallback(callback, callbackHandler)
-        val filter = IntentFilter().apply {
+        if (!shouldRegister) return
+        runCatching { launcherApps.registerCallback(callback, callbackHandler) }
+        val profileFilter = IntentFilter().apply {
+            addAction(Intent.ACTION_LOCALE_CHANGED)
             addAction(Intent.ACTION_MANAGED_PROFILE_ADDED)
             addAction(Intent.ACTION_MANAGED_PROFILE_REMOVED)
             addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
@@ -303,21 +464,41 @@ class AppRepository @Inject constructor(
                 addAction(Intent.ACTION_PROFILE_INACCESSIBLE)
             }
         }
-        ContextCompat.registerReceiver(
-            context,
-            profileReceiver,
-            filter,
-            ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
+        runCatching {
+            ContextCompat.registerReceiver(
+                context,
+                profileReceiver,
+                profileFilter,
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }
+        val packageFilter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_FULLY_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }
+        runCatching {
+            ContextCompat.registerReceiver(
+                context,
+                packageReceiver,
+                packageFilter,
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }
     }
 
     fun unregisterCallback() {
-        synchronized(listLock) {
-            if (!isCallbackRegistered) return
-            isCallbackRegistered = false
+        val shouldUnregister = synchronized(listLock) {
+            if (callbackRegistrations == 0) return
+            callbackRegistrations -= 1
+            callbackRegistrations == 0
         }
-        launcherApps.unregisterCallback(callback)
+        if (!shouldUnregister) return
+        runCatching { launcherApps.unregisterCallback(callback) }
         runCatching { context.unregisterReceiver(profileReceiver) }
+        runCatching { context.unregisterReceiver(packageReceiver) }
     }
 
     fun refreshApps() {
@@ -379,6 +560,11 @@ class AppRepository @Inject constructor(
     }
 
     fun refreshAppsIfStale(minIntervalMs: Long = 15_000L): Boolean {
+        if (forceRefreshOnNextResume) {
+            forceRefreshOnNextResume = false
+            refreshApps()
+            return true
+        }
         val now = SystemClock.elapsedRealtime()
         val isStale = _appList.value.isEmpty() ||
             lastRefreshElapsedMs == 0L ||
@@ -428,5 +614,10 @@ class AppRepository @Inject constructor(
             }
         }
         return priv
+    }
+
+    private companion object {
+        const val PENDING_UNINSTALL_TTL_MS = 60_000L
+        const val PENDING_UNINSTALL_RETRY_DELAY_MS = 1_000L
     }
 }

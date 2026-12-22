@@ -199,6 +199,7 @@ internal fun BoxScope.HomeModalsHost(
                 null
             },
             onAppInfo = {
+                viewModel.notifyAppInfoOpened(activeModalApp)
                 context.openAppInfo(
                     packageName = activeModalApp.packageName,
                     activityClassName = activeModalApp.activityClassName,
@@ -206,6 +207,7 @@ internal fun BoxScope.HomeModalsHost(
                 )
             },
             onUninstall = {
+                viewModel.notifyUninstallRequested(activeModalApp)
                 context.uninstallApp(
                     packageName = activeModalApp.packageName,
                     userHandle = activeModalApp.userHandle,
@@ -226,6 +228,7 @@ internal fun BoxScope.HomeModalsHost(
             onRemoveFromHome = { viewModel.removeHomeShortcut(activeModalShortcut.shortcut) },
             onOpenApp = { onLaunchApp(activeModalShortcut.app, false) },
             onAppInfo = {
+                viewModel.notifyAppInfoOpened(activeModalShortcut.app)
                 context.openAppInfo(
                     packageName = activeModalShortcut.app.packageName,
                     activityClassName = activeModalShortcut.app.activityClassName,

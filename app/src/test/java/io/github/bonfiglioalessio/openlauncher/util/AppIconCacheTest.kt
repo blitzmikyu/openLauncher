@@ -1,8 +1,11 @@
 package io.github.bonfiglioalessio.openlauncher.util
 
 import android.content.ComponentCallbacks2
+import android.content.res.Resources
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import io.mockk.mockk
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -19,6 +22,11 @@ class AppIconCacheTest {
     @Before
     fun setUp() {
         AppIconCache.clear()
+    }
+
+    @After
+    fun tearDown() {
+        AppIconCache.setActiveIconPack(null, force = true)
     }
 
     private fun testBitmap(width: Int = 96, height: Int = 96) =
@@ -86,5 +94,37 @@ class AppIconCacheTest {
         }
         assertNotNull(AppIconCache.getIfCached("com.fav.app", 0L, 256))
         assertTrue(AppIconCache.sizeKb() <= AppIconCache.PREWARM_BUDGET_KB)
+    }
+
+    @Test
+    fun `setActiveIconPack with force increments iconGeneration and evicts cache`() {
+        val pack = LoadedIconPack(
+            packageName = "com.example.pack",
+            resources = mockk<Resources>(relaxed = true),
+            mapping = IconPackMapping(emptyMap(), emptyMap()),
+        )
+        AppIconCache.setActiveIconPack(pack)
+        val initialGen = AppIconCache.iconGeneration.value
+        AppIconCache.putForTest("com.fav.app", 0L, 96, testBitmap())
+
+        AppIconCache.setActiveIconPack(pack, force = false)
+        assertEquals(initialGen, AppIconCache.iconGeneration.value)
+        assertNotNull(AppIconCache.getIfCached("com.fav.app", 0L, 96))
+
+        AppIconCache.setActiveIconPack(pack, force = true)
+        assertEquals(initialGen + 1, AppIconCache.iconGeneration.value)
+        assertNull(AppIconCache.getIfCached("com.fav.app", 0L, 96))
+    }
+
+    @Test
+    fun `clear increments iconGeneration and empties cache`() {
+        AppIconCache.putForTest("com.fav.app", 0L, 96, testBitmap())
+        val initialGen = AppIconCache.iconGeneration.value
+
+        AppIconCache.clear()
+
+        assertEquals(initialGen + 1, AppIconCache.iconGeneration.value)
+        assertEquals(0, AppIconCache.sizeKb())
+        assertNull(AppIconCache.getIfCached("com.fav.app", 0L, 96))
     }
 }
