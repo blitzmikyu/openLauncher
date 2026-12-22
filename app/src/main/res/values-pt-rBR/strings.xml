@@ -242,11 +242,14 @@
 
     <string name="settings_footer_version">%1$s · v%2$s</string>
     <string name="settings_footer_license">Código aberto (GPL-3.0) · Alessio Bonfiglio</string>
-    <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
+    <string name="settings_footer_repo">GitHub</string>
     <string name="settings_footer_privacy">Política de privacidade</string>
     <string name="settings_report_issue">Relatar um problema</string>
     <string name="settings_copy_environment">Copiar detalhes do dispositivo</string>
     <string name="settings_environment_copied">Detalhes do dispositivo copiados</string>
+    <string name="settings_support_title">Apoie o OpenLauncher</string>
+    <string name="settings_support_body" formatted="false">O OpenLauncher é desenvolvido de forma independente, 100% gratuito e de código aberto, sem anúncios, sem rastreamento e sem recursos bloqueados.\n\nSe ele deixa seu celular mais limpo no dia a dia, você pode apoiar o desenvolvimento no site do projeto. O apoio é totalmente voluntário e não desbloqueia recursos extras.</string>
+    <string name="settings_support_open_page">Abrir página de apoio</string>
 
     <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
     <string name="glance_now_badge">AGORA</string>

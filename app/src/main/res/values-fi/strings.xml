@@ -242,11 +242,14 @@
 
     <string name="settings_footer_version">%1$s · v%2$s</string>
     <string name="settings_footer_license">Avoin lähdekoodi (GPL-3.0) · Alessio Bonfiglio</string>
-    <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
+    <string name="settings_footer_repo">GitHub</string>
     <string name="settings_footer_privacy">Tietosuojakäytäntö</string>
     <string name="settings_report_issue">Ilmoita ongelmasta</string>
     <string name="settings_copy_environment">Kopioi ympäristön tiedot</string>
     <string name="settings_environment_copied">Ympäristön tiedot kopioitu</string>
+    <string name="settings_support_title">Tue OpenLauncheria</string>
+    <string name="settings_support_body" formatted="false">OpenLauncher on itsenäisesti kehitetty, 100 % maksuton ja avointa lähdekoodia, ilman mainoksia, seurantaa tai lukittuja ominaisuuksia.\n\nJos se tekee puhelimestasi rauhallisemman joka päivä, voit tukea kehitystä projektin verkkosivulla. Tuki on täysin vapaaehtoista eikä avaa lisäominaisuuksia.</string>
+    <string name="settings_support_open_page">Avaa tukisivu</string>
 
     <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
     <string name="glance_now_badge">NYT</string>

@@ -286,6 +286,7 @@ def render_html(
       <a href="https://github.com/bonfiglioalessio/openLauncher/releases">GitHub Releases</a>
       <a href="https://github.com/bonfiglioalessio/openLauncher">Source Code</a>
       <a href="privacy-policy.html">Privacy Policy</a>
+      <a href="support.html">Support</a>
       <a href="https://github.com/bonfiglioalessio/openLauncher/blob/main/LICENSE">GPL-3.0 License</a>
     </footer>
   </main>

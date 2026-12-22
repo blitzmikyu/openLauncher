@@ -242,11 +242,14 @@
 
     <string name="settings_footer_version">%1$s · v%2$s</string>
     <string name="settings_footer_license">Open-source (GPL-3.0) · Alessio Bonfiglio</string>
-    <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
+    <string name="settings_footer_repo">GitHub</string>
     <string name="settings_footer_privacy">Privacy Policy</string>
     <string name="settings_report_issue">Report an issue</string>
     <string name="settings_copy_environment">Copy environment details</string>
     <string name="settings_environment_copied">Environment details copied</string>
+    <string name="settings_support_title">Support OpenLauncher</string>
+    <string name="settings_support_body" formatted="false">OpenLauncher is built independently, 100% free and open source, with no ads, no tracking, and no locked features.\n\nIf it makes your phone calmer every day, you can support ongoing development on the project website. Support is completely voluntary and does not unlock extra features.</string>
+    <string name="settings_support_open_page">Open support page</string>
 
     <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
     <string name="glance_now_badge">NOW</string>

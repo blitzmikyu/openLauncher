@@ -230,11 +230,14 @@
 
     <string name="settings_footer_version">%1$s · v%2$s</string>
     <string name="settings_footer_license">Ανοιχτού κώδικα (GPL-3.0) · Alessio Bonfiglio</string>
-    <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
+    <string name="settings_footer_repo">GitHub</string>
     <string name="settings_footer_privacy">Πολιτική απορρήτου</string>
     <string name="settings_report_issue">Αναφορά προβλήματος</string>
     <string name="settings_copy_environment">Αντιγραφή στοιχείων συσκευής</string>
     <string name="settings_environment_copied">Τα στοιχεία συσκευής αντιγράφηκαν</string>
+    <string name="settings_support_title">Υποστηρίξτε το OpenLauncher</string>
+    <string name="settings_support_body" formatted="false">Το OpenLauncher αναπτύσσεται ανεξάρτητα, είναι 100% δωρεάν και ανοιχτού κώδικα, χωρίς διαφημίσεις, χωρίς παρακολούθηση και χωρίς κλειδωμένες λειτουργίες.\n\nΑν κάνει το τηλέφωνό σας πιο ήρεμο κάθε μέρα, μπορείτε να υποστηρίξετε την ανάπτυξή του από την ιστοσελίδα του έργου. Η υποστήριξη είναι εντελώς προαιρετική και δεν ξεκλειδώνει επιπλέον λειτουργίες.</string>
+    <string name="settings_support_open_page">Άνοιγμα σελίδας υποστήριξης</string>
 
     <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
     <string name="glance_now_badge">ΤΩΡΑ</string>

@@ -6,6 +6,9 @@ import java.net.URLEncoder
 import java.util.Locale
 
 const val PROJECT_REPO_URL = "https://github.com/bonfiglioalessio/openLauncher"
+const val PROJECT_PAGES_URL = "https://bonfiglioalessio.github.io/openLauncher"
+const val PROJECT_PRIVACY_POLICY_URL = "$PROJECT_PAGES_URL/privacy-policy.html"
+const val PROJECT_SUPPORT_URL = "$PROJECT_PAGES_URL/support.html"
 
 /**
  * Device and launcher details for a bug report. The text stays in English on purpose: it fills the

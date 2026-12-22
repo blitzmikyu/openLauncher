@@ -142,6 +142,12 @@ All pull requests run automated CI checks ([`PR Checks`](.github/workflows/pr-ch
 
 ---
 
+## Support
+
+OpenLauncher is free and open source (GPL-3.0), with no ads, no tracking, and no locked features. If you enjoy using it and want to support ongoing development, you can buy me a coffee on [Ko-fi](https://ko-fi.com/abonfiglio) or visit the [support page](https://bonfiglioalessio.github.io/openLauncher/support.html). Contributions are completely voluntary and do not unlock extra features.
+
+---
+
 ## License & Credits
 
 Licensed under the [GNU General Public License v3.0](LICENSE).

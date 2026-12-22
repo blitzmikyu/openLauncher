@@ -90,4 +90,16 @@ class IssueReportTest {
         assertTrue(body.contains("## Steps to Reproduce"))
         assertTrue(body.contains("## Environment\n" + environment.toMarkdown()))
     }
+
+    @Test
+    fun `project pages URLs point to support and privacy policy`() {
+        assertEquals(
+            "https://bonfiglioalessio.github.io/openLauncher/support.html",
+            PROJECT_SUPPORT_URL,
+        )
+        assertEquals(
+            "https://bonfiglioalessio.github.io/openLauncher/privacy-policy.html",
+            PROJECT_PRIVACY_POLICY_URL,
+        )
+    }
 }

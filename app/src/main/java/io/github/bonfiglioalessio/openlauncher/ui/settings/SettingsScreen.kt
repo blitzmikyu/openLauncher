@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -84,6 +85,7 @@ import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
+import io.github.bonfiglioalessio.openlauncher.util.PROJECT_SUPPORT_URL
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.customAppFontVersion
 import io.github.bonfiglioalessio.openlauncher.util.importCustomAppFont
@@ -163,6 +165,7 @@ fun SettingsScreen(
     var showFolderOpenStyleDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
+    var showSupportSheet by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
 
     var isNotifAccessEnabled by remember {
@@ -575,6 +578,7 @@ fun SettingsScreen(
                                 accessibilityMissing = accessibilityMissing,
                                 contactsPermissionMissing = contactsPermissionMissing,
                                 onSelectCategory = { selectedCategory = it },
+                                onOpenSupport = { showSupportSheet = true },
                             )
 
                             SettingsDestination.APPEARANCE -> AppearanceSettingsContent(
@@ -1118,6 +1122,21 @@ fun SettingsScreen(
                 ScreenLockAccessibilityService.openSettings(context)
             },
             onDismiss = { showAccessibilityDisclosure = false },
+        )
+    }
+
+    if (showSupportSheet) {
+        SupportOpenLauncherSheet(
+            onOpenSupportPage = {
+                showSupportSheet = false
+                runCatching {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(PROJECT_SUPPORT_URL))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            },
+            onDismiss = { showSupportSheet = false },
         )
     }
 }
