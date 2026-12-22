@@ -39,3 +39,6 @@ captures/
 
 # External native build
 .cxx/
+
+# Local milestone checklists
+MILESTONE_*.md
