@@ -99,6 +99,9 @@ fun TimelineOverlay(
     onOpenCalendarEvent: (CalendarEvent) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    shownCalendarCount: Int = 0,
+    totalCalendarCount: Int = 0,
+    onOpenCalendarPicker: () -> Unit = {},
 ) {
     BackHandler(onBack = onClose)
 
@@ -467,15 +470,53 @@ fun TimelineOverlay(
                 base
             }
         }
-        Text(
-            text = selectedDayHeader,
-            style = MaterialTheme.typography.labelMedium.copy(
-                letterSpacing = 1.2.sp,
-                fontFeatureSettings = "tnum",
-            ),
-            color = HomeTextColorDim,
-            modifier = Modifier.padding(horizontal = 2.dp),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = selectedDayHeader,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    letterSpacing = 1.2.sp,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = HomeTextColorDim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (hasCalendarPermission) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(TimelineCardBg)
+                        .border(1.dp, TimelineCardBorder, RoundedCornerShape(10.dp))
+                        .clickable(onClick = onOpenCalendarPicker)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_calendar),
+                        contentDescription = stringResource(R.string.settings_calendars_title),
+                        tint = HomeTextColorDim,
+                        modifier = Modifier.size(13.dp),
+                    )
+                    if (totalCalendarCount > 0 && shownCalendarCount < totalCalendarCount) {
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = "$shownCalendarCount/$totalCalendarCount",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFeatureSettings = "tnum",
+                            ),
+                            color = HomeTextColorDim,
+                        )
+                    }
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 

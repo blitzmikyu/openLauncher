@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackupRepository
+import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarRepository
+import io.github.bonfiglioalessio.openlauncher.data.calendar.DeviceCalendar
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
@@ -44,6 +46,7 @@ class SettingsViewModel internal constructor(
     private val appRepository: AppRepository,
     val widgetHostManager: HomeWidgetHostManager,
     val backupRepository: LauncherBackupRepository,
+    private val calendarRepository: CalendarRepository,
     private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
@@ -56,6 +59,7 @@ class SettingsViewModel internal constructor(
         appRepository: AppRepository,
         widgetHostManager: HomeWidgetHostManager,
         backupRepository: LauncherBackupRepository,
+        calendarRepository: CalendarRepository,
     ) : this(
         prefsRepository = prefsRepository,
         favoriteDao = favoriteDao,
@@ -64,11 +68,14 @@ class SettingsViewModel internal constructor(
         appRepository = appRepository,
         widgetHostManager = widgetHostManager,
         backupRepository = backupRepository,
+        calendarRepository = calendarRepository,
         ioDispatcher = Dispatchers.IO,
     )
 
     val homePrefs: StateFlow<HomePrefs> = prefsRepository.homePrefs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomePrefs())
+
+    val calendars: StateFlow<List<DeviceCalendar>> = calendarRepository.calendars
 
     val themeMode: StateFlow<ThemeMode> = prefsRepository.themeMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.SYSTEM)
@@ -159,5 +166,11 @@ class SettingsViewModel internal constructor(
         AppIconCache.clear()
         appRepository.refreshApps()
         appRepository.appList.value.size
+    }
+
+    fun refreshCalendars() {
+        viewModelScope.launch(ioDispatcher) {
+            calendarRepository.refresh()
+        }
     }
 }

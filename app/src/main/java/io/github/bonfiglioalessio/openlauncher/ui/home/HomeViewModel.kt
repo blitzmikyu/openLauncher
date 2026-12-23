@@ -10,6 +10,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarEvent
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarRepository
+import io.github.bonfiglioalessio.openlauncher.data.calendar.DeviceCalendar
+import io.github.bonfiglioalessio.openlauncher.data.calendar.filterCalendarEvents
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
 import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
@@ -383,7 +385,14 @@ class HomeViewModel internal constructor(
     val todoTasks: StateFlow<List<TodoTask>> = todoTaskDao.observeAll()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val calendarEvents: StateFlow<List<CalendarEvent>> = calendarRepository.events
+    val calendarEvents: StateFlow<List<CalendarEvent>> = combine(
+        calendarRepository.events,
+        homePrefs,
+    ) { events, prefs ->
+        filterCalendarEvents(events, prefs.hiddenCalendarIds)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val deviceCalendars: StateFlow<List<DeviceCalendar>> = calendarRepository.calendars
 
     val hasCalendarPermission: StateFlow<Boolean> = calendarRepository.hasPermission
 
@@ -1000,6 +1009,18 @@ class HomeViewModel internal constructor(
     fun ensureCalendarWindow(startMillis: Long, endMillis: Long) {
         viewModelScope.launch(ioDispatcher) {
             calendarRepository.ensureWindowCovers(startMillis, endMillis)
+        }
+    }
+
+    fun setCalendarHidden(calendarId: Long, hidden: Boolean) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setCalendarHidden(calendarId, hidden)
+        }
+    }
+
+    fun setHiddenCalendarIds(ids: Set<Long>) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setHiddenCalendarIds(ids)
         }
     }
 

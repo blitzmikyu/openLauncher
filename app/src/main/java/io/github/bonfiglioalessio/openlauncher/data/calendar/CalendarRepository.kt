@@ -38,6 +38,9 @@ class CalendarRepository @Inject constructor(
     private val _events = MutableStateFlow<List<CalendarEvent>>(emptyList())
     val events: StateFlow<List<CalendarEvent>> = _events.asStateFlow()
 
+    private val _calendars = MutableStateFlow<List<DeviceCalendar>>(emptyList())
+    val calendars: StateFlow<List<DeviceCalendar>> = _calendars.asStateFlow()
+
     @Volatile
     private var windowStartMillis: Long = 0L
 
@@ -85,6 +88,7 @@ class CalendarRepository @Inject constructor(
     suspend fun ensureWindowCovers(startMillis: Long, endMillis: Long) = withContext(Dispatchers.IO) {
         if (!checkPermission()) {
             _hasPermission.value = false
+            _calendars.value = emptyList()
             _events.value = emptyList()
             return@withContext
         }
@@ -102,6 +106,7 @@ class CalendarRepository @Inject constructor(
         val granted = checkPermission()
         _hasPermission.value = granted
         if (!granted) {
+            _calendars.value = emptyList()
             _events.value = emptyList()
             return
         }
@@ -117,7 +122,11 @@ class CalendarRepository @Inject constructor(
     }
 
     private fun queryInstances(rangeStartMillis: Long, rangeEndMillis: Long): List<CalendarEvent> {
-        val activeCalendarIds = queryActiveCalendarIds()
+        val activeCalendars = queryActiveCalendars()
+        if (activeCalendars != null) {
+            _calendars.value = activeCalendars
+        }
+        val activeCalendarIds = activeCalendars?.mapTo(HashSet()) { it.id }
         if (activeCalendarIds != null && activeCalendarIds.isEmpty()) {
             return emptyList()
         }
@@ -246,6 +255,7 @@ class CalendarRepository @Inject constructor(
                         allDay = raw.allDay,
                         displayColor = raw.color,
                         calendarName = raw.calName,
+                        calendarId = raw.calendarId ?: eventsById?.get(raw.eventId)?.calendarId,
                     )
                 )
             }
@@ -253,9 +263,14 @@ class CalendarRepository @Inject constructor(
         return result
     }
 
-    private fun queryActiveCalendarIds(): Set<Long>? {
+    private fun queryActiveCalendars(): List<DeviceCalendar>? {
         val projection = arrayOf(
             CalendarContract.Calendars._ID,
+            CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+            CalendarContract.Calendars.NAME,
+            CalendarContract.Calendars.ACCOUNT_NAME,
+            CalendarContract.Calendars.CALENDAR_COLOR,
+            CalendarContract.Calendars.IS_PRIMARY,
             CalendarContract.Calendars.VISIBLE,
             CalendarContract.Calendars.DELETED,
             CalendarContract.Calendars.SYNC_EVENTS,
@@ -270,20 +285,36 @@ class CalendarRepository @Inject constructor(
             ) ?: return null
             cursor.use {
                 val idxId = it.getColumnIndex(CalendarContract.Calendars._ID)
+                val idxDisplayName = it.getColumnIndex(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME)
+                val idxName = it.getColumnIndex(CalendarContract.Calendars.NAME)
+                val idxAccountName = it.getColumnIndex(CalendarContract.Calendars.ACCOUNT_NAME)
+                val idxColor = it.getColumnIndex(CalendarContract.Calendars.CALENDAR_COLOR)
+                val idxIsPrimary = it.getColumnIndex(CalendarContract.Calendars.IS_PRIMARY)
                 val idxVisible = it.getColumnIndex(CalendarContract.Calendars.VISIBLE)
                 val idxDeleted = it.getColumnIndex(CalendarContract.Calendars.DELETED)
                 val idxSyncEvents = it.getColumnIndex(CalendarContract.Calendars.SYNC_EVENTS)
-                val ids = HashSet<Long>()
+                val list = ArrayList<DeviceCalendar>()
                 while (it.moveToNext()) {
                     val id = it.getLongOrNull(idxId) ?: continue
                     val visible = it.getIntOrNull(idxVisible)
                     val deleted = it.getIntOrNull(idxDeleted)
                     val syncEvents = it.getIntOrNull(idxSyncEvents)
                     if (isActiveCalendar(visible = visible, deleted = deleted, syncEvents = syncEvents)) {
-                        ids.add(id)
+                        val rawDisplayName = it.getStringOrNull(idxDisplayName)
+                        val rawName = it.getStringOrNull(idxName)
+                        val accountName = it.getStringOrNull(idxAccountName)?.trim()?.takeIf { s -> s.isNotEmpty() }
+                        list.add(
+                            DeviceCalendar(
+                                id = id,
+                                displayName = resolveCalendarDisplayName(rawDisplayName, rawName, accountName, id),
+                                accountName = accountName,
+                                color = it.getIntOrNull(idxColor),
+                                isPrimary = it.getIntOrNull(idxIsPrimary) == 1,
+                            ),
+                        )
                     }
                 }
-                ids
+                sortDeviceCalendars(list)
             }
         }.getOrNull()
     }

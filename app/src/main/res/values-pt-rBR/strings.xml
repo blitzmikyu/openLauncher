@@ -370,6 +370,18 @@
     <string name="settings_calendar_access">Acesso ao Google Agenda</string>
     <string name="settings_calendar_granted">Conectado (somente leitura)</string>
     <string name="settings_calendar_not_granted">Toque para mostrar eventos do Google Agenda em AGORA e na Linha do tempo</string>
+    <string name="settings_calendars_title">Agendas exibidas</string>
+    <string name="settings_calendars_desc">Escolha quais agendas visíveis aparecem em AGORA e na Linha do tempo</string>
+    <string name="settings_calendars_empty">Nenhuma agenda visível encontrada neste dispositivo</string>
+    <string name="settings_calendars_other_account">Outras agendas</string>
+    <string name="settings_calendars_show_all">Mostrar todas</string>
+    <string name="settings_calendars_hide_all">Ocultar todas</string>
+    <string name="settings_calendars_none_selected">Nenhuma agenda selecionada</string>
+    <string name="settings_calendars_partial">%1$d de %2$d agendas exibidas</string>
+    <plurals name="settings_calendars_all">
+        <item quantity="one">%1$d agenda exibida</item>
+        <item quantity="other">Todas as %1$d agendas</item>
+    </plurals>
     <string name="settings_enable_notif_access_hub_desc">Necessário para ler o Spotify, os selos e a Central de notificações</string>
 
     <string name="toast_no_calendar_app">Nenhum app de agenda encontrado</string>

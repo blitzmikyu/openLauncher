@@ -104,6 +104,8 @@ data class HomePrefs(
     val quickButtonTapAction: String = QuickButtonAction.ID_SEARCH,
     val quickButtonSwipeUpAction: String = QuickButtonAction.ID_WEB_SEARCH,
     val mutedHubPackages: Set<String> = emptySet(),
+    /** Device-local CalendarContract calendar IDs hidden from NOW & Timeline. */
+    val hiddenCalendarIds: Set<Long> = emptySet(),
     val showFavoriteLabels: Boolean = true,
     val favoritesDisplayMode: String = FavoritesDisplayMode.DEFAULT.id,
     /** When false, Home shows no favorites, folders or shortcuts; the drawer still has them. */
@@ -212,6 +214,8 @@ class PrefsRepository internal constructor(
         val QUICK_BUTTON_TAP_ACTION = stringPreferencesKey("quick_button_tap_action")
         val QUICK_BUTTON_SWIPE_UP_ACTION = stringPreferencesKey("quick_button_swipe_up_action")
         val MUTED_HUB_PACKAGES = stringSetPreferencesKey("muted_hub_packages")
+        /** Device-local CalendarContract._ID values the user unticked from NOW & Timeline. */
+        val HIDDEN_CALENDAR_IDS = stringSetPreferencesKey("hidden_calendar_ids")
         val SHOW_FAVORITE_LABELS = booleanPreferencesKey("show_favorite_labels")
         val FAVORITES_DISPLAY_MODE = stringPreferencesKey("favorites_display_mode")
         val SHOW_FAVORITES_ON_HOME = booleanPreferencesKey("show_favorites_on_home")
@@ -317,6 +321,8 @@ class PrefsRepository internal constructor(
                 DEFAULT_QUICK_BUTTON_SWIPE_UP,
             ).toStorageValue(),
             mutedHubPackages = p[MUTED_HUB_PACKAGES] ?: emptySet(),
+            hiddenCalendarIds = (p[HIDDEN_CALENDAR_IDS] ?: emptySet())
+                .mapNotNullTo(HashSet()) { it.toLongOrNull() },
             showFavoriteLabels = resolvedFavoritesDisplayMode.showLabel,
             favoritesDisplayMode = resolvedFavoritesDisplayMode.id,
             showFavoritesOnHome = p[SHOW_FAVORITES_ON_HOME] ?: true,
@@ -590,6 +596,29 @@ class PrefsRepository internal constructor(
                 prefs.remove(MUTED_HUB_PACKAGES)
             } else {
                 prefs[MUTED_HUB_PACKAGES] = updated
+            }
+        }
+    }
+
+    suspend fun setCalendarHidden(calendarId: Long, hidden: Boolean) {
+        val key = calendarId.toString()
+        dataStore.edit { prefs ->
+            val current = prefs[HIDDEN_CALENDAR_IDS] ?: emptySet()
+            val updated = if (hidden) current + key else current - key
+            if (updated.isEmpty()) {
+                prefs.remove(HIDDEN_CALENDAR_IDS)
+            } else {
+                prefs[HIDDEN_CALENDAR_IDS] = updated
+            }
+        }
+    }
+
+    suspend fun setHiddenCalendarIds(ids: Set<Long>) {
+        dataStore.edit { prefs ->
+            if (ids.isEmpty()) {
+                prefs.remove(HIDDEN_CALENDAR_IDS)
+            } else {
+                prefs[HIDDEN_CALENDAR_IDS] = ids.mapTo(HashSet()) { it.toString() }
             }
         }
     }

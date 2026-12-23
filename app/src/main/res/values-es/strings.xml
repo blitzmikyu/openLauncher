@@ -374,6 +374,18 @@
     <string name="settings_calendar_access">Acceso a Google Calendar</string>
     <string name="settings_calendar_granted">Conectado (solo lectura)</string>
     <string name="settings_calendar_not_granted">Toca para mostrar eventos de Google Calendar en AHORA y Agenda</string>
+    <string name="settings_calendars_title">Calendarios mostrados</string>
+    <string name="settings_calendars_desc">Elige qué calendarios visibles aparecen en AHORA y Agenda</string>
+    <string name="settings_calendars_empty">No se encontraron calendarios visibles en este dispositivo</string>
+    <string name="settings_calendars_other_account">Otros calendarios</string>
+    <string name="settings_calendars_show_all">Mostrar todos</string>
+    <string name="settings_calendars_hide_all">Ocultar todos</string>
+    <string name="settings_calendars_none_selected">Ningún calendario seleccionado</string>
+    <string name="settings_calendars_partial">%1$d de %2$d calendarios mostrados</string>
+    <plurals name="settings_calendars_all">
+        <item quantity="one">%1$d calendario mostrado</item>
+        <item quantity="other">Todos los %1$d calendarios</item>
+    </plurals>
     <string name="settings_enable_notif_access_hub_desc">Necesario para Spotify, los distintivos y el centro de notificaciones</string>
 
     <string name="toast_no_calendar_app">No se encontró ninguna app de calendario</string>

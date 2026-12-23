@@ -20,6 +20,7 @@ import io.github.bonfiglioalessio.openlauncher.LocalShortcutActionController
 import io.github.bonfiglioalessio.openlauncher.LocalWidgetActionController
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarEvent
+import io.github.bonfiglioalessio.openlauncher.data.calendar.countShownCalendars
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
@@ -35,6 +36,7 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.AccessibilityDisclosureDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
+import io.github.bonfiglioalessio.openlauncher.ui.components.CalendarPickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeIconSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowPopup
@@ -617,16 +619,22 @@ internal fun HomeTimelineLayer(
 ) {
     val context = LocalContext.current
     val hasCalendarPermission by viewModel.hasCalendarPermission.collectAsStateWithLifecycle()
+    val deviceCalendars by viewModel.deviceCalendars.collectAsStateWithLifecycle()
+    val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
+    var showCalendarPicker by remember { mutableStateOf(false) }
+    val shownCalendarCount = remember(deviceCalendars, homePrefs.hiddenCalendarIds) {
+        countShownCalendars(deviceCalendars, homePrefs.hiddenCalendarIds)
+    }
 
     TimelineOverlay(
         todoTasks = todoTasks,
         calendarEvents = calendarEvents,
         hasCalendarPermission = hasCalendarPermission,
-        nowMillis = nowMillis,
         onCalendarPermissionGranted = {
             viewModel.startCalendarObserver()
             viewModel.refreshCalendar()
         },
+        nowMillis = nowMillis,
         onEnsureWindow = { start, end -> viewModel.ensureCalendarWindow(start, end) },
         onAddTask = onAddTask,
         onToggleTask = { task -> viewModel.toggleTodoTask(task) },
@@ -639,5 +647,25 @@ internal fun HomeTimelineLayer(
             )
         },
         onClose = { viewModel.returnHome() },
+        shownCalendarCount = shownCalendarCount,
+        totalCalendarCount = deviceCalendars.size,
+        onOpenCalendarPicker = {
+            viewModel.refreshCalendar()
+            showCalendarPicker = true
+        },
     )
+
+    if (showCalendarPicker && hasCalendarPermission) {
+        CalendarPickerSheet(
+            calendars = deviceCalendars,
+            hiddenCalendarIds = homePrefs.hiddenCalendarIds,
+            onToggleCalendar = { calendarId, shown ->
+                viewModel.setCalendarHidden(calendarId, hidden = !shown)
+            },
+            onSetHiddenCalendarIds = { ids ->
+                viewModel.setHiddenCalendarIds(ids)
+            },
+            onDismiss = { showCalendarPicker = false },
+        )
+    }
 }

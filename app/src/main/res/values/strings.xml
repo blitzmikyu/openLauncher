@@ -370,6 +370,18 @@
     <string name="settings_calendar_access">Google Calendar access</string>
     <string name="settings_calendar_granted">Connected (read-only)</string>
     <string name="settings_calendar_not_granted">Tap to show Google Calendar events in NOW &amp; Timeline</string>
+    <string name="settings_calendars_title">Displayed calendars</string>
+    <string name="settings_calendars_desc">Choose which visible calendars appear in NOW &amp; Timeline</string>
+    <string name="settings_calendars_empty">No visible calendars found on this device</string>
+    <string name="settings_calendars_other_account">Other calendars</string>
+    <string name="settings_calendars_show_all">Show all</string>
+    <string name="settings_calendars_hide_all">Hide all</string>
+    <string name="settings_calendars_none_selected">No calendars selected</string>
+    <string name="settings_calendars_partial">%1$d of %2$d calendars shown</string>
+    <plurals name="settings_calendars_all">
+        <item quantity="one">%1$d calendar shown</item>
+        <item quantity="other">All %1$d calendars</item>
+    </plurals>
     <string name="settings_enable_notif_access_hub_desc">Required to read Spotify, badges, and Notification Hub</string>
 
     <string name="toast_no_calendar_app">No calendar app found</string>

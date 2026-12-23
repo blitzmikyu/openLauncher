@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **App Font**: Added `Settings → Appearance → Text → Font` to choose the launcher-wide font (**Default**, **System**, **Work Sans**, **Josefin Sans**, **Serif**, **Monospace**, or a custom `.ttf`/`.otf` file) across Home, drawer, search, sheets, and Settings while keeping the Home clock font independent; included in backups.
 - **Report an Issue from Settings** (#62): The Settings footer now has **Report an issue**, which opens GitHub's bug report form in the browser with the OpenLauncher version, device, Android version, app language and key enabled settings pre-filled, and **Copy environment details** for pasting them into an existing thread. No new permissions; nothing is sent until the user submits the issue.
 - **Support OpenLauncher**: Added a **Support OpenLauncher** link in the Settings footer and an info bottom sheet that opens the project's static support page (`https://bonfiglioalessio.github.io/openLauncher/support.html`). No new permissions, no ads, and no locked features.
+- **Displayed Calendars Filter**: Added a **Displayed calendars** picker (available from `Settings → Home & Notifications → Widgets & Quick Bar` and from the calendar filter chip inside **Timeline**) so you can untick specific visible calendars without changing system Calendar settings. Selections apply instantly across NOW and Timeline and are excluded from backups because calendar IDs are device-local.
 
 ### Changed
 

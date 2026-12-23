@@ -110,6 +110,7 @@ class HomeViewModelWidgetTest {
         }
         val calendarRepository = mockk<CalendarRepository>(relaxed = true) {
             every { events } returns MutableStateFlow(emptyList<CalendarEvent>())
+            every { calendars } returns MutableStateFlow(emptyList())
             every { hasPermission } returns MutableStateFlow(false)
         }
         val mediaPlaybackMonitor = mockk<MediaPlaybackMonitor>(relaxed = true) {

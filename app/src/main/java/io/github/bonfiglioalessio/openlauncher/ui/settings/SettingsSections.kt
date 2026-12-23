@@ -535,6 +535,8 @@ internal fun HomeSettingsContent(
     homeItemsCount: Int,
     notifAccessMissing: Boolean,
     isCalendarGranted: Boolean,
+    shownCalendarCount: Int,
+    totalCalendarCount: Int,
     onOpenEditFavorites: () -> Unit,
     onOpenFavoritesDisplayModeDialog: () -> Unit,
     onShowFavoritesOnHomeChange: (Boolean) -> Unit,
@@ -546,6 +548,7 @@ internal fun HomeSettingsContent(
     onOpenEditQuickChips: () -> Unit,
     onShowMediaWidgetChange: (Boolean) -> Unit,
     onRequestCalendarAccess: () -> Unit,
+    onOpenCalendarPicker: () -> Unit,
     onOpenNotifAccess: () -> Unit,
     onShowNotificationPreviewsChange: (Boolean) -> Unit,
     onOpenInlineNotificationsDialog: () -> Unit,
@@ -595,17 +598,30 @@ internal fun HomeSettingsContent(
         checked = homePrefs.showHomeWidgets,
         onCheckedChange = onShowHomeWidgetsChange,
     )
-    if (homePrefs.showHomeWidgets) {
+    if (!isCalendarGranted) {
         SettingsAction(
             title = stringResource(R.string.settings_calendar_access),
-            subtitle = stringResource(
-                if (isCalendarGranted) R.string.settings_calendar_granted else R.string.settings_calendar_not_granted,
-            ),
-            onClick = {
-                if (!isCalendarGranted) {
-                    onRequestCalendarAccess()
-                }
+            subtitle = stringResource(R.string.settings_calendar_not_granted),
+            onClick = onRequestCalendarAccess,
+        )
+    } else {
+        SettingsAction(
+            title = stringResource(R.string.settings_calendars_title),
+            subtitle = when {
+                totalCalendarCount == 0 -> stringResource(R.string.settings_calendar_granted)
+                shownCalendarCount == totalCalendarCount -> pluralStringResource(
+                    R.plurals.settings_calendars_all,
+                    totalCalendarCount,
+                    totalCalendarCount,
+                )
+                shownCalendarCount == 0 -> stringResource(R.string.settings_calendars_none_selected)
+                else -> stringResource(
+                    R.string.settings_calendars_partial,
+                    shownCalendarCount,
+                    totalCalendarCount,
+                )
             },
+            onClick = onOpenCalendarPicker,
         )
     }
     val carouselHeightPreset = WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight)

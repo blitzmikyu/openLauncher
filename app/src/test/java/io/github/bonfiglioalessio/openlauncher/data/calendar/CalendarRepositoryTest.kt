@@ -6,6 +6,7 @@ import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarRepository.
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarRepository.MasterLookup
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarRepository.MasterState
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarRepository.RawInstanceRow
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -576,5 +577,60 @@ class CalendarRepositoryTest {
                 masterLookup = null,
             ),
         )
+    }
+
+    @Test
+    fun `resolveCalendarDisplayName picks first non-blank fallback`() {
+        assertEquals("Work", resolveCalendarDisplayName("  Work  ", "name", "me@example.com", 1L))
+        assertEquals("Internal", resolveCalendarDisplayName("   ", "Internal", "me@example.com", 2L))
+        assertEquals("me@example.com", resolveCalendarDisplayName(null, "", "me@example.com", 3L))
+        assertEquals("#42", resolveCalendarDisplayName(null, " ", "  ", 42L))
+    }
+
+    @Test
+    fun `sortDeviceCalendars and groupCalendarsByAccount order accounts, primary, and display name`() {
+        val calendars = listOf(
+            DeviceCalendar(id = 4L, displayName = "Local", accountName = null, color = null),
+            DeviceCalendar(id = 2L, displayName = "Birthdays", accountName = "work@example.com", color = 1),
+            DeviceCalendar(id = 1L, displayName = "Primary", accountName = "work@example.com", color = 2, isPrimary = true),
+            DeviceCalendar(id = 3L, displayName = "Family", accountName = "Alpha@example.com", color = 3),
+            DeviceCalendar(id = 5L, displayName = "Blank", accountName = "   ", color = null),
+        )
+
+        val sorted = sortDeviceCalendars(calendars)
+        assertEquals(listOf(3L, 1L, 2L, 5L, 4L), sorted.map { it.id })
+
+        val groups = groupCalendarsByAccount(calendars)
+        assertEquals(listOf("Alpha@example.com", "work@example.com", null), groups.map { it.accountName })
+        assertEquals(listOf(3L), groups[0].calendars.map { it.id })
+        assertEquals(listOf(1L, 2L), groups[1].calendars.map { it.id })
+        assertEquals(listOf(5L, 4L), groups[2].calendars.map { it.id })
+    }
+
+    @Test
+    fun `filterCalendarEvents excludes hidden ids and keeps null calendarId rows`() {
+        val events = listOf(
+            CalendarEvent(1L, 10L, "Keep", 100L, 200L, false, calendarId = 1L),
+            CalendarEvent(2L, 20L, "Hide", 100L, 200L, false, calendarId = 2L),
+            CalendarEvent(3L, 30L, "Unknown", 100L, 200L, false, calendarId = null),
+        )
+
+        assertEquals(events, filterCalendarEvents(events, emptySet()))
+        assertEquals(
+            listOf(1L, 3L),
+            filterCalendarEvents(events, setOf(2L, 99L)).map { it.instanceId },
+        )
+    }
+
+    @Test
+    fun `countShownCalendars ignores stale hidden calendar ids`() {
+        val calendars = listOf(
+            DeviceCalendar(id = 1L, displayName = "Personal", accountName = "a@b.com", color = null),
+            DeviceCalendar(id = 2L, displayName = "Work", accountName = "a@b.com", color = null),
+        )
+
+        assertEquals(2, countShownCalendars(calendars, emptySet()))
+        assertEquals(1, countShownCalendars(calendars, setOf(2L, 999L)))
+        assertEquals(0, countShownCalendars(calendars, setOf(1L, 2L, 999L)))
     }
 }

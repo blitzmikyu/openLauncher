@@ -370,6 +370,18 @@
     <string name="settings_calendar_access">Google Kalenterin käyttöoikeus</string>
     <string name="settings_calendar_granted">Yhdistetty (vain luku)</string>
     <string name="settings_calendar_not_granted">Napauta näyttääksesi Google Kalenterin tapahtumat NYT-näkymässä ja aikajanalla</string>
+    <string name="settings_calendars_title">Näytettävät kalenterit</string>
+    <string name="settings_calendars_desc">Valitse, mitkä näkyvät kalenterit näytetään NYT-näkymässä ja aikajanalla</string>
+    <string name="settings_calendars_empty">Tällä laitteella ei löytynyt näkyviä kalentereita</string>
+    <string name="settings_calendars_other_account">Muut kalenterit</string>
+    <string name="settings_calendars_show_all">Näytä kaikki</string>
+    <string name="settings_calendars_hide_all">Piilota kaikki</string>
+    <string name="settings_calendars_none_selected">Kalentereita ei ole valittu</string>
+    <string name="settings_calendars_partial">%1$d/%2$d kalenteria näytetään</string>
+    <plurals name="settings_calendars_all">
+        <item quantity="one">%1$d kalenteri näytetään</item>
+        <item quantity="other">Kaikki %1$d kalenteria</item>
+    </plurals>
     <string name="settings_enable_notif_access_hub_desc">Tarvitaan Spotifyn, ilmoitusmerkkien ja ilmoituskeskuksen lukemiseen</string>
 
     <string name="toast_no_calendar_app">Kalenterisovellusta ei löytynyt</string>

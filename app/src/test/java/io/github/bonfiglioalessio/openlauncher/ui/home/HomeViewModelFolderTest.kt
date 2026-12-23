@@ -83,6 +83,7 @@ class HomeViewModelFolderTest {
             todoTaskDao = mockk(relaxed = true) { every { observeAll() } returns MutableStateFlow(emptyList()) },
             calendarRepository = mockk(relaxed = true) {
                 every { events } returns MutableStateFlow(emptyList())
+                every { calendars } returns MutableStateFlow(emptyList())
                 every { hasPermission } returns MutableStateFlow(false)
             },
             prefsRepository = prefsRepository,

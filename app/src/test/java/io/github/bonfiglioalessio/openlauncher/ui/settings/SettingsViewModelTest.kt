@@ -2,6 +2,8 @@ package io.github.bonfiglioalessio.openlauncher.ui.settings
 
 import android.os.Process
 import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackupRepository
+import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarRepository
+import io.github.bonfiglioalessio.openlauncher.data.calendar.DeviceCalendar
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
@@ -43,6 +45,8 @@ class SettingsViewModelTest {
     private val userHandle = Process.myUserHandle()
     private lateinit var appListFlow: MutableStateFlow<List<AppInfo>>
     private lateinit var hiddenKeysFlow: MutableStateFlow<Set<String>>
+    private lateinit var calendarsFlow: MutableStateFlow<List<DeviceCalendar>>
+    private lateinit var calendarRepository: CalendarRepository
     private lateinit var prefsRepository: PrefsRepository
     private lateinit var viewModel: SettingsViewModel
 
@@ -64,6 +68,10 @@ class SettingsViewModelTest {
     fun setUp() {
         appListFlow = MutableStateFlow(emptyList())
         hiddenKeysFlow = MutableStateFlow(emptySet())
+        calendarsFlow = MutableStateFlow(emptyList())
+        calendarRepository = mockk(relaxed = true) {
+            every { calendars } returns calendarsFlow
+        }
         val appRepository = mockk<AppRepository>(relaxed = true) {
             every { appList } returns appListFlow
         }
@@ -92,6 +100,7 @@ class SettingsViewModelTest {
             appRepository = appRepository,
             widgetHostManager = mockk<HomeWidgetHostManager>(relaxed = true),
             backupRepository = mockk<LauncherBackupRepository>(relaxed = true),
+            calendarRepository = calendarRepository,
             ioDispatcher = mainDispatcherRule.testDispatcher,
         )
     }
@@ -134,5 +143,15 @@ class SettingsViewModelTest {
             )
         }
         job.cancel()
+    }
+
+    @Test
+    fun `calendars exposes repository flow and refreshCalendars delegates`() = runTest {
+        val cal = DeviceCalendar(id = 5L, displayName = "Personal", accountName = "me@example.com", color = null)
+        calendarsFlow.value = listOf(cal)
+        assertEquals(listOf(cal), viewModel.calendars.value)
+
+        viewModel.refreshCalendars()
+        coVerify(exactly = 1) { calendarRepository.refresh() }
     }
 }

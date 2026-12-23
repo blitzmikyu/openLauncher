@@ -471,4 +471,40 @@ class PrefsRepositoryTest {
             assertEquals(ClockFontWeight.BOLD.id, repo.homePrefs.first().clockFontWeight)
         }
 
+    @Test
+    fun `hiddenCalendarIds defaults empty, persists toggles and bulk updates, and ignores malformed values`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("hidden_calendars_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            dataStore.edit { it[PrefsRepository.HIDDEN_CALENDAR_IDS] = setOf("7", "not-a-number") }
+            val repo = PrefsRepository(dataStore)
+
+            assertEquals(setOf(7L), repo.homePrefs.first().hiddenCalendarIds)
+
+            repo.setCalendarHidden(12L, hidden = true)
+            assertEquals(setOf(7L, 12L), repo.homePrefs.first().hiddenCalendarIds)
+
+            repo.setCalendarHidden(7L, hidden = false)
+            assertEquals(setOf(12L), repo.homePrefs.first().hiddenCalendarIds)
+
+            repo.setCalendarHidden(12L, hidden = false)
+            assertTrue(repo.homePrefs.first().hiddenCalendarIds.isEmpty())
+
+            repo.setHiddenCalendarIds(setOf(3L, 5L))
+            assertEquals(setOf(3L, 5L), repo.homePrefs.first().hiddenCalendarIds)
+
+            repo.setCalendarHidden(3L, hidden = false)
+            repo.setCalendarHidden(5L, hidden = false)
+            assertTrue(repo.homePrefs.first().hiddenCalendarIds.isEmpty())
+            assertNull(repo.snapshot()[PrefsRepository.HIDDEN_CALENDAR_IDS])
+
+            repo.setHiddenCalendarIds(setOf(3L, 5L))
+            repo.setHiddenCalendarIds(emptySet())
+            assertTrue(repo.homePrefs.first().hiddenCalendarIds.isEmpty())
+            assertNull(repo.snapshot()[PrefsRepository.HIDDEN_CALENDAR_IDS])
+        }
+
 }

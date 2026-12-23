@@ -518,4 +518,22 @@ class LauncherBackupTest {
         assertEquals(ClockFontWeight.LIGHT.id, legacyPlan.prefValues[PrefsRepository.CLOCK_FONT_WEIGHT])
     }
 
+    @Test
+    fun `hiddenCalendarIds is never exported or cleared during backup restore`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.HIDDEN_CALENDAR_IDS to setOf("4", "9"),
+        )
+        val json = encodeLauncherBackup(
+            LauncherBackup(
+                appVersion = "1.7.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertFalse(json.contains(PrefsRepository.HIDDEN_CALENDAR_IDS.name))
+        assertFalse(RESTORED_PREF_KEYS.contains(PrefsRepository.HIDDEN_CALENDAR_IDS))
+    }
+
 }

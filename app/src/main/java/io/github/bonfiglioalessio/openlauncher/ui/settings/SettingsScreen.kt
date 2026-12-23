@@ -58,6 +58,7 @@ import io.github.bonfiglioalessio.openlauncher.MainActivity
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.backup.BackupReadResult
 import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackup
+import io.github.bonfiglioalessio.openlauncher.data.calendar.countShownCalendars
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
@@ -66,6 +67,7 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.AccessibilityDisclosureDialog
+import io.github.bonfiglioalessio.openlauncher.ui.components.CalendarPickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditFavoritesSheet
@@ -132,6 +134,7 @@ fun SettingsScreen(
     val homeShortcuts by viewModel.homeShortcuts.collectAsStateWithLifecycle()
     val appList by viewModel.appList.collectAsStateWithLifecycle()
     val hiddenApps by viewModel.hiddenApps.collectAsStateWithLifecycle()
+    val calendars by viewModel.calendars.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var selectedCategory by rememberSaveable { mutableStateOf<SettingsCategory?>(null) }
@@ -152,6 +155,7 @@ fun SettingsScreen(
     var widgetPrivateProfileSerials by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var isLoadingWidgetProviders by remember { mutableStateOf(false) }
     var showHiddenApps by remember { mutableStateOf(false) }
+    var showCalendarPicker by remember { mutableStateOf(false) }
     var showIconPackDialog by remember { mutableStateOf(false) }
     var showClockFontDialog by remember { mutableStateOf(false) }
     var showAppFontDialog by remember { mutableStateOf(false) }
@@ -210,7 +214,9 @@ fun SettingsScreen(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         isCalendarGranted = granted
-        if (!granted) {
+        if (granted) {
+            viewModel.refreshCalendars()
+        } else {
             val activity = context as? Activity
             if (activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(
                     activity,
@@ -423,6 +429,12 @@ fun SettingsScreen(
         }
     }
 
+    LaunchedEffect(isCalendarGranted, selectedCategory, showCalendarPicker) {
+        if (isCalendarGranted && (selectedCategory == SettingsCategory.HOME || showCalendarPicker)) {
+            viewModel.refreshCalendars()
+        }
+    }
+
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -431,6 +443,10 @@ fun SettingsScreen(
                     context,
                     Manifest.permission.READ_CALENDAR,
                 ) == PackageManager.PERMISSION_GRANTED
+                if (!isCalendarGranted) {
+                    showCalendarPicker = false
+                }
+                viewModel.refreshCalendars()
                 isAccessibilityEnabled = ScreenLockAccessibilityService.isEnabled(context)
                 isContactsGranted = ContextCompat.checkSelfPermission(
                     context,
@@ -621,6 +637,8 @@ fun SettingsScreen(
                             homeItemsCount = favorites.size + folders.count { it.isOnHome } + homeShortcuts.size,
                             notifAccessMissing = notifAccessMissing,
                             isCalendarGranted = isCalendarGranted,
+                            shownCalendarCount = countShownCalendars(calendars, homePrefs.hiddenCalendarIds),
+                            totalCalendarCount = calendars.size,
                             onOpenEditFavorites = { showEditFavorites = true },
                             onOpenFavoritesDisplayModeDialog = { showFavoritesDisplayModeDialog = true },
                             onShowFavoritesOnHomeChange = { enabled ->
@@ -640,6 +658,7 @@ fun SettingsScreen(
                             onRequestCalendarAccess = {
                                 calendarPermLauncher.launch(Manifest.permission.READ_CALENDAR)
                             },
+                            onOpenCalendarPicker = { showCalendarPicker = true },
                             onOpenNotifAccess = { MediaNotificationListener.openSettings(context) },
                             onShowNotificationPreviewsChange = { enabled ->
                                 scope.launch { prefsRepository.setShowNotificationPreviews(enabled) }
@@ -868,6 +887,20 @@ fun SettingsScreen(
             hiddenApps = hiddenApps,
             onShowApp = { app -> scope.launch { prefsRepository.setAppHidden(app.appKey, false) } },
             onDismiss = { showHiddenApps = false },
+        )
+    }
+
+    if (showCalendarPicker && isCalendarGranted) {
+        CalendarPickerSheet(
+            calendars = calendars,
+            hiddenCalendarIds = homePrefs.hiddenCalendarIds,
+            onToggleCalendar = { calendarId, shown ->
+                scope.launch { prefsRepository.setCalendarHidden(calendarId, hidden = !shown) }
+            },
+            onSetHiddenCalendarIds = { ids ->
+                scope.launch { prefsRepository.setHiddenCalendarIds(ids) }
+            },
+            onDismiss = { showCalendarPicker = false },
         )
     }
 

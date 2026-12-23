@@ -61,6 +61,7 @@ class HomeViewModelTest {
     private lateinit var searchHistoryDao: SearchHistoryDao
     private lateinit var todoTaskDao: TodoTaskDao
     private lateinit var calendarRepository: CalendarRepository
+    private lateinit var calendarEventsFlow: MutableStateFlow<List<CalendarEvent>>
     private lateinit var prefsRepository: PrefsRepository
     private lateinit var viewModel: HomeViewModel
 
@@ -120,8 +121,10 @@ class HomeViewModelTest {
         todoTaskDao = mockk(relaxed = true) {
             every { observeAll() } returns MutableStateFlow(emptyList<TodoTask>())
         }
+        calendarEventsFlow = MutableStateFlow(emptyList())
         calendarRepository = mockk(relaxed = true) {
-            every { events } returns MutableStateFlow(emptyList<CalendarEvent>())
+            every { events } returns calendarEventsFlow
+            every { calendars } returns MutableStateFlow(emptyList())
             every { hasPermission } returns MutableStateFlow(false)
         }
         prefsRepository = mockk(relaxed = true) {
@@ -582,5 +585,26 @@ class HomeViewModelTest {
                 match { it.text == "Submit audit report" && it.scheduledAt == scheduledAt && !it.allDay }
             )
         }
+    }
+
+    @Test
+    fun `calendarEvents reactively excludes hiddenCalendarIds and setters delegate to prefsRepository`() = runTest {
+        val e1 = CalendarEvent(1L, 10L, "Standup", 100L, 200L, false, calendarId = 1L)
+        val e2 = CalendarEvent(2L, 20L, "Holidays", 100L, 200L, true, calendarId = 2L)
+        calendarEventsFlow.value = listOf(e1, e2)
+
+        assertEquals(listOf(e1, e2), viewModel.calendarEvents.value)
+
+        homePrefsFlow.value = homePrefsFlow.value.copy(hiddenCalendarIds = setOf(2L))
+        assertEquals(listOf(e1), viewModel.calendarEvents.value)
+
+        homePrefsFlow.value = homePrefsFlow.value.copy(hiddenCalendarIds = setOf(1L, 2L))
+        assertTrue(viewModel.calendarEvents.value.isEmpty())
+
+        viewModel.setCalendarHidden(2L, hidden = true)
+        coVerify { prefsRepository.setCalendarHidden(2L, true) }
+
+        viewModel.setHiddenCalendarIds(setOf(1L))
+        coVerify { prefsRepository.setHiddenCalendarIds(setOf(1L)) }
     }
 }
