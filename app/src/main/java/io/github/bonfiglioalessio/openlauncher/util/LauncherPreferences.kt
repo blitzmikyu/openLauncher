@@ -43,6 +43,22 @@ sealed interface HomeSwipeAction {
     }
 }
 
+/** What a full-screen vertical swipe up on Home opens; the built-in swipe down always pulls notifications. */
+@Immutable
+enum class HomeLongSwipeAction(val id: String) {
+    SEARCH("search"),
+    ALL_APPS("all_apps"),
+    NONE("none");
+
+    companion object {
+        /** Personal build: swipe up collects the app list unless the user picks otherwise. */
+        val DEFAULT = ALL_APPS
+
+        fun fromId(id: String?): HomeLongSwipeAction =
+            entries.firstOrNull { it.id == id } ?: DEFAULT
+    }
+}
+
 fun resolveHomeSwipeAction(
     direction: HorizontalSwipeDirection,
     configured: HomeSwipeAction,

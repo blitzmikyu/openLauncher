@@ -41,6 +41,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.theme.JosefinSans
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WorkSans
+import io.github.bonfiglioalessio.openlauncher.util.HomeLongSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
@@ -341,6 +342,46 @@ internal fun BottomBarPickerSheet(
                 subtitle = stringResource(R.string.bottom_bar_gemini_desc),
                 selected = selectedMode == BottomBarMode.GEMINI,
                 onClick = { onSelect(BottomBarMode.GEMINI) },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun LongSwipePickerSheet(
+    selectedAction: HomeLongSwipeAction,
+    onSelect: (HomeLongSwipeAction) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_long_swipe),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            PickerOptionRow(
+                title = stringResource(R.string.settings_long_swipe_search),
+                subtitle = stringResource(R.string.settings_long_swipe_search_desc),
+                selected = selectedAction == HomeLongSwipeAction.SEARCH,
+                onClick = { onSelect(HomeLongSwipeAction.SEARCH) },
+            )
+            PickerOptionRow(
+                title = stringResource(R.string.settings_long_swipe_app_list),
+                subtitle = stringResource(R.string.settings_long_swipe_app_list_desc),
+                selected = selectedAction == HomeLongSwipeAction.ALL_APPS,
+                onClick = { onSelect(HomeLongSwipeAction.ALL_APPS) },
+            )
+            PickerOptionRow(
+                title = stringResource(R.string.settings_off),
+                selected = selectedAction == HomeLongSwipeAction.NONE,
+                onClick = { onSelect(HomeLongSwipeAction.NONE) },
             )
         }
     }

@@ -70,6 +70,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import kotlin.math.abs
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -139,6 +140,7 @@ import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.HomeBoundarySwipeController
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
+import io.github.bonfiglioalessio.openlauncher.util.HomeLongSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
 import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
@@ -540,6 +542,13 @@ fun HomeScreen(
     )
 
     val currentUiMode by rememberUpdatedState(uiMode)
+    val currentOnLongSwipe by rememberUpdatedState<() -> Unit> {
+        when (HomeLongSwipeAction.fromId(homePrefs.swipeLongAction)) {
+            HomeLongSwipeAction.SEARCH -> viewModel.openSearch()
+            HomeLongSwipeAction.ALL_APPS -> viewModel.openAlphabetList()
+            HomeLongSwipeAction.NONE -> Unit
+        }
+    }
     val currentOnHorizontalSwipe by rememberUpdatedState<(HorizontalSwipeDirection) -> Unit> { direction ->
         val raw = when (direction) {
             HorizontalSwipeDirection.RIGHT -> homePrefs.swipeRightAction
@@ -569,17 +578,23 @@ fun HomeScreen(
     val scrollablePullThresholdPx = with(density) { 80.dp.toPx() }
     val flingVelocityThresholdPx = with(density) { 1500.dp.toPx() }
     val minFlickPullPx = with(density) { 12.dp.toPx() }
+    // Swiping up only triggers after a deliberate, long upward pull (quarter of the screen).
+    val longSwipeThresholdPx = with(density) {
+        (LocalConfiguration.current.screenHeightDp * 0.25f).dp.toPx()
+    }
     val homeSwipeController = remember(
         staticPullThresholdPx,
         scrollablePullThresholdPx,
         flingVelocityThresholdPx,
         minFlickPullPx,
+        longSwipeThresholdPx,
     ) {
         HomeBoundarySwipeController(
             staticPullThresholdPx = staticPullThresholdPx,
             scrollablePullThresholdPx = scrollablePullThresholdPx,
             flingVelocityThresholdPx = flingVelocityThresholdPx,
             minFlickPullPx = minFlickPullPx,
+            longPullThresholdPx = longSwipeThresholdPx,
         )
     }
     LaunchedEffect(uiMode) {
@@ -622,15 +637,19 @@ fun HomeScreen(
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (currentUiMode is HomeUiMode.Home) {
-                    val direction = homeSwipeController.onPreFling(
+                    val trigger = homeSwipeController.onPreFling(
                         velocityY = available.y,
                         canScrollForward = homeListState.canScrollForward,
                         canScrollBackward = homeListState.canScrollBackward,
                     )
-                    if (direction != null) {
-                        when (direction) {
+                    if (trigger != null) {
+                        when (trigger.direction) {
                             SwipeDirection.UP -> viewModel.openSearch()
-                            SwipeDirection.DOWN -> context.expandNotificationDrawer()
+                            SwipeDirection.DOWN -> if (trigger.isLong) {
+                                currentOnLongSwipe()
+                            } else {
+                                context.expandNotificationDrawer()
+                            }
                         }
                         homeOverscroll?.applyToFling(Velocity(0f, available.y)) { Velocity.Zero }
                         return Velocity(0f, available.y)
@@ -698,7 +717,7 @@ fun HomeScreen(
                         }
                     }
                 }
-                .pointerInput(swipeThresholdPx) {
+                .pointerInput(swipeThresholdPx, longSwipeThresholdPx) {
                     var totalDx = 0f
                     var totalDy = 0f
                     var triggered = false
@@ -719,20 +738,37 @@ fun HomeScreen(
                             totalDy += dragAmount.y
                             val absX = abs(totalDx)
                             val absY = abs(totalDy)
-                            if (maxOf(absX, absY) >= swipeThresholdPx) {
+                            if (absY >= absX) {
+                                if (totalDy > 0f) {
+                                    // A long downward pull opens the long-swipe action; a
+                                    // shorter one pulls the notification shade on release.
+                                    if (absY >= longSwipeThresholdPx) {
+                                        triggered = true
+                                        change.consume()
+                                        currentOnLongSwipe()
+                                    }
+                                } else if (absY >= swipeThresholdPx) {
+                                    triggered = true
+                                    change.consume()
+                                    viewModel.openSearch()
+                                }
+                            } else if (absX >= swipeThresholdPx) {
                                 triggered = true
                                 change.consume()
-                                if (absY >= absX) {
-                                    if (totalDy > 0f) context.expandNotificationDrawer()
-                                    else viewModel.openSearch()
+                                val direction = if (totalDx > 0f) {
+                                    HorizontalSwipeDirection.RIGHT
                                 } else {
-                                    val direction = if (totalDx > 0f) {
-                                        HorizontalSwipeDirection.RIGHT
-                                    } else {
-                                        HorizontalSwipeDirection.LEFT
-                                    }
-                                    currentOnHorizontalSwipe(direction)
+                                    HorizontalSwipeDirection.LEFT
                                 }
+                                currentOnHorizontalSwipe(direction)
+                            }
+                        },
+                        onDragEnd = {
+                            if (!triggered && currentUiMode is HomeUiMode.Home &&
+                                totalDy > 0f && totalDy >= swipeThresholdPx &&
+                                totalDy >= abs(totalDx) && totalDy < longSwipeThresholdPx
+                            ) {
+                                context.expandNotificationDrawer()
                             }
                         },
                     )

@@ -698,6 +698,7 @@ internal fun NavigationAndSearchSettingsContent(
     isContactsGranted: Boolean,
     swipeRightSubtitle: String,
     swipeLeftSubtitle: String,
+    longSwipeSubtitle: String,
     quickButtonSubtitle: String,
     isAccessibilityEnabled: Boolean,
     accessibilityMissing: Boolean,
@@ -707,6 +708,7 @@ internal fun NavigationAndSearchSettingsContent(
     onSearchContactsChange: (Boolean) -> Unit,
     onEditSwipeRight: () -> Unit,
     onEditSwipeLeft: () -> Unit,
+    onEditLongSwipe: () -> Unit,
     onOpenEditQuickButton: () -> Unit,
     onDoubleTapToLockChange: (Boolean) -> Unit,
     onOpenAccessibilityDisclosure: () -> Unit,
@@ -759,6 +761,11 @@ internal fun NavigationAndSearchSettingsContent(
         title = stringResource(R.string.settings_swipe_left),
         subtitle = swipeLeftSubtitle,
         onClick = onEditSwipeLeft,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_long_swipe),
+        subtitle = longSwipeSubtitle,
+        onClick = onEditLongSwipe,
     )
     SettingsAction(
         title = stringResource(R.string.settings_quick_button_title),

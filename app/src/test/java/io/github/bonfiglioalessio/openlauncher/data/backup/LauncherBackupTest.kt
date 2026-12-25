@@ -92,6 +92,7 @@ class LauncherBackupTest {
             ),
             PrefsRepository.QUICK_CHIPS_RAW to "action:all_apps\napp:com.mail.app|10",
             PrefsRepository.SWIPE_RIGHT_ACTION to "app:com.mail.app|0",
+            PrefsRepository.SWIPE_LONG_ACTION to "search",
             PrefsRepository.MUTED_HUB_PACKAGES to setOf("com.chat.app"),
         )
         val settings = exportSettings(prefs, oldPhone)
@@ -147,6 +148,7 @@ class LauncherBackupTest {
         assertEquals(2, backup.settings.customIcons.size)
         assertEquals("action:all_apps\napp:com.mail.app|13", plan.prefValues[PrefsRepository.QUICK_CHIPS_RAW])
         assertEquals("app:com.mail.app|0", plan.prefValues[PrefsRepository.SWIPE_RIGHT_ACTION])
+        assertEquals("search", plan.prefValues[PrefsRepository.SWIPE_LONG_ACTION])
         assertEquals(setOf("com.chat.app"), plan.prefValues[PrefsRepository.MUTED_HUB_PACKAGES])
         assertEquals("it", plan.language)
 
@@ -415,7 +417,7 @@ class LauncherBackupTest {
         val prefs = mutablePreferencesOf(
             PrefsRepository.SHOW_QUICK_BUTTON to true,
             PrefsRepository.QUICK_BUTTON_TAP_ACTION to "app:com.mail.app|10",
-            PrefsRepository.QUICK_BUTTON_SWIPE_UP_ACTION to "web_search",
+            PrefsRepository.QUICK_BUTTON_SWIPE_LONG_ACTION to "web_search",
         )
         val decoded = roundTrip(
             LauncherBackup(
@@ -433,7 +435,7 @@ class LauncherBackupTest {
         val remappedPlan = planRestore(decoded, target(listOf(app("com.mail.app", serial = 13L))))
         assertEquals(true, remappedPlan.prefValues[PrefsRepository.SHOW_QUICK_BUTTON])
         assertEquals("app:com.mail.app|13", remappedPlan.prefValues[PrefsRepository.QUICK_BUTTON_TAP_ACTION])
-        assertEquals("web_search", remappedPlan.prefValues[PrefsRepository.QUICK_BUTTON_SWIPE_UP_ACTION])
+        assertEquals("web_search", remappedPlan.prefValues[PrefsRepository.QUICK_BUTTON_SWIPE_LONG_ACTION])
         assertEquals(0, remappedPlan.skippedApps)
 
         val missingPlan = planRestore(decoded, target(emptyList()))

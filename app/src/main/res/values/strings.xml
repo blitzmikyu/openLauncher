@@ -213,6 +213,11 @@
     <string name="settings_section_gestures">Gestures</string>
     <string name="settings_swipe_right">Swipe right on Home</string>
     <string name="settings_swipe_left">Swipe left on Home</string>
+    <string name="settings_long_swipe">Long swipe on Home</string>
+    <string name="settings_long_swipe_search">Search</string>
+    <string name="settings_long_swipe_search_desc">A long swipe down on the favorites list opens search</string>
+    <string name="settings_long_swipe_app_list">App list</string>
+    <string name="settings_long_swipe_app_list_desc">A long swipe down on the favorites list opens the full app list</string>
     <string name="swipe_action_all_apps">All apps</string>
     <string name="swipe_action_all_apps_desc">Open the A–Z app list</string>
     <string name="swipe_action_no_results">No matching apps</string>

@@ -106,6 +106,7 @@ data class BackupSettingValues(
     val quickChips: List<String>? = null,
     val swipeRight: String? = null,
     val swipeLeft: String? = null,
+    val swipeLong: String? = null,
     val quickButtonTap: String? = null,
     val quickButtonSwipeUp: String? = null,
     val mutedHubPackages: List<String> = emptyList(),
@@ -136,6 +137,7 @@ private const val SETTING_CUSTOM_ICONS = "custom_app_icons"
 private const val SETTING_QUICK_CHIPS = "quick_chips"
 private const val SETTING_SWIPE_RIGHT = "swipe_right_action"
 private const val SETTING_SWIPE_LEFT = "swipe_left_action"
+private const val SETTING_SWIPE_LONG = "swipe_long_action"
 private const val SETTING_QUICK_BUTTON_TAP = "quick_button_tap_action"
 private const val SETTING_QUICK_BUTTON_SWIPE_UP = "quick_button_swipe_up_action"
 private const val SETTING_MUTED_HUB = "muted_hub_packages"
@@ -172,6 +174,7 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
     s.quickChips?.let { settings.put(SETTING_QUICK_CHIPS, JSONArray(it)) }
     s.swipeRight?.let { settings.put(SETTING_SWIPE_RIGHT, it) }
     s.swipeLeft?.let { settings.put(SETTING_SWIPE_LEFT, it) }
+    s.swipeLong?.let { settings.put(SETTING_SWIPE_LONG, it) }
     s.quickButtonTap?.let { settings.put(SETTING_QUICK_BUTTON_TAP, it) }
     s.quickButtonSwipeUp?.let { settings.put(SETTING_QUICK_BUTTON_SWIPE_UP, it) }
     if (s.mutedHubPackages.isNotEmpty()) {
@@ -306,6 +309,7 @@ private fun decodeSettings(json: JSONObject): BackupSettingValues {
         quickChips = chips,
         swipeRight = json.optStringOrNull(SETTING_SWIPE_RIGHT)?.takeIf(::isValidSwipeValue),
         swipeLeft = json.optStringOrNull(SETTING_SWIPE_LEFT)?.takeIf(::isValidSwipeValue),
+        swipeLong = json.optStringOrNull(SETTING_SWIPE_LONG)?.takeIf(::isValidLongSwipeValue),
         quickButtonTap = json.optStringOrNull(SETTING_QUICK_BUTTON_TAP)?.takeIf(::isValidQuickButtonValue),
         quickButtonSwipeUp = json.optStringOrNull(SETTING_QUICK_BUTTON_SWIPE_UP)?.takeIf(::isValidQuickButtonValue),
         mutedHubPackages = json.optJSONArray(SETTING_MUTED_HUB)
@@ -333,6 +337,9 @@ private fun isValidSwipeValue(value: String): Boolean = when {
     value.startsWith(SWIPE_APP_PREFIX) -> PortableAppKey.decode(value.removePrefix(SWIPE_APP_PREFIX)) != null
     else -> false
 }
+
+private fun isValidLongSwipeValue(value: String): Boolean =
+    value == "search" || value == "all_apps" || value == "none"
 
 private fun isValidQuickButtonValue(value: String): Boolean = when {
     QuickButtonAction.isBuiltInId(value) -> true

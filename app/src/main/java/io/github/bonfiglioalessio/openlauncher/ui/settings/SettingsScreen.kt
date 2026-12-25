@@ -75,6 +75,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.home.EditQuickChipsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditWidgetsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.util.HomeLongSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
@@ -161,6 +162,7 @@ fun SettingsScreen(
     var showAppFontDialog by remember { mutableStateOf(false) }
     var showInlineNotificationsDialog by remember { mutableStateOf(false) }
     var showBottomBarDialog by remember { mutableStateOf(false) }
+    var showLongSwipeDialog by remember { mutableStateOf(false) }
     var showSearchEngineDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
     var showFavoritesDisplayModeDialog by remember { mutableStateOf(false) }
@@ -299,6 +301,9 @@ fun SettingsScreen(
     val selectedBottomBarMode = remember(homePrefs.bottomBarMode) {
         BottomBarMode.fromId(homePrefs.bottomBarMode)
     }
+    val selectedLongSwipeAction = remember(homePrefs.swipeLongAction) {
+        HomeLongSwipeAction.fromId(homePrefs.swipeLongAction)
+    }
     val selectedWebSearchEngine = remember(homePrefs.webSearchEngine) {
         WebSearchEngine.fromId(homePrefs.webSearchEngine)
     }
@@ -344,6 +349,15 @@ fun SettingsScreen(
     }
     val swipeOffLabel = stringResource(R.string.settings_off)
     val swipeAllAppsLabel = stringResource(R.string.swipe_action_all_apps)
+    val longSwipeSearchLabel = stringResource(R.string.settings_long_swipe_search)
+    val longSwipeAppListLabel = stringResource(R.string.settings_long_swipe_app_list)
+    val formatLongSwipeSubtitle: (HomeLongSwipeAction) -> String = { action ->
+        when (action) {
+            HomeLongSwipeAction.SEARCH -> longSwipeSearchLabel
+            HomeLongSwipeAction.ALL_APPS -> longSwipeAppListLabel
+            HomeLongSwipeAction.NONE -> swipeOffLabel
+        }
+    }
     val formatSwipeSubtitle: (HomeSwipeAction) -> String = { action ->
         when (action) {
             HomeSwipeAction.None,
@@ -689,6 +703,7 @@ fun SettingsScreen(
                                 isContactsGranted = isContactsGranted,
                                 swipeRightSubtitle = formatSwipeSubtitle(resolvedSwipeRight),
                                 swipeLeftSubtitle = formatSwipeSubtitle(resolvedSwipeLeft),
+                                longSwipeSubtitle = formatLongSwipeSubtitle(selectedLongSwipeAction),
                                 quickButtonSubtitle = quickButtonSubtitle,
                                 isAccessibilityEnabled = isAccessibilityEnabled,
                                 accessibilityMissing = accessibilityMissing,
@@ -704,6 +719,7 @@ fun SettingsScreen(
                                 },
                                 onEditSwipeRight = { editingSwipeDirection = HorizontalSwipeDirection.RIGHT },
                                 onEditSwipeLeft = { editingSwipeDirection = HorizontalSwipeDirection.LEFT },
+                                onEditLongSwipe = { showLongSwipeDialog = true },
                                 onOpenEditQuickButton = { showEditQuickButton = true },
                                 onDoubleTapToLockChange = { enabled ->
                                     scope.launch { prefsRepository.setDoubleTapToLock(enabled) }
@@ -999,6 +1015,17 @@ fun SettingsScreen(
                 showBottomBarDialog = false
             },
             onDismiss = { showBottomBarDialog = false },
+        )
+    }
+
+    if (showLongSwipeDialog) {
+        LongSwipePickerSheet(
+            selectedAction = selectedLongSwipeAction,
+            onSelect = { action ->
+                scope.launch { prefsRepository.setLongSwipeAction(action) }
+                showLongSwipeDialog = false
+            },
+            onDismiss = { showLongSwipeDialog = false },
         )
     }
 

@@ -46,6 +46,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.HomeLongSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_POSITION_PERCENT
@@ -106,6 +107,7 @@ data class HomePrefs(
     val searchContacts: Boolean = false,
     val swipeRightAction: String? = null,
     val swipeLeftAction: String? = null,
+    val swipeLongAction: String = HomeLongSwipeAction.DEFAULT.id,
     val showHomeWidgets: Boolean = true,
     val showQuickChips: Boolean = false,
     val quickChips: List<QuickChip> = DEFAULT_QUICK_CHIPS,
@@ -210,6 +212,8 @@ class PrefsRepository internal constructor(
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val SWIPE_RIGHT_ACTION = stringPreferencesKey("swipe_right_action")
         val SWIPE_LEFT_ACTION = stringPreferencesKey("swipe_left_action")
+        /** What a full-screen swipe up on Home opens: "search", "all_apps" or "none". */
+        val SWIPE_LONG_ACTION = stringPreferencesKey("swipe_long_action")
         /** `AppInfo.appKey`s (`package|userSerial`) the user hid from the drawer. */
         val HIDDEN_APP_KEYS = stringSetPreferencesKey("hidden_app_keys")
         /** Names the user gave apps, as `appKey` + separator + label entries. */
@@ -221,7 +225,7 @@ class PrefsRepository internal constructor(
         val QUICK_CHIPS_RAW = stringPreferencesKey("quick_chips_raw")
         val SHOW_QUICK_BUTTON = booleanPreferencesKey("show_quick_button")
         val QUICK_BUTTON_TAP_ACTION = stringPreferencesKey("quick_button_tap_action")
-        val QUICK_BUTTON_SWIPE_UP_ACTION = stringPreferencesKey("quick_button_swipe_up_action")
+        val QUICK_BUTTON_SWIPE_LONG_ACTION = stringPreferencesKey("quick_button_swipe_up_action")
         val MUTED_HUB_PACKAGES = stringSetPreferencesKey("muted_hub_packages")
         /** Device-local CalendarContract._ID values the user unticked from NOW & Timeline. */
         val HIDDEN_CALENDAR_IDS = stringSetPreferencesKey("hidden_calendar_ids")
@@ -327,6 +331,7 @@ class PrefsRepository internal constructor(
             searchContacts = p[SEARCH_CONTACTS] ?: false,
             swipeRightAction = HomeSwipeAction.fromStorageValue(p[SWIPE_RIGHT_ACTION]).toStorageValue(),
             swipeLeftAction = HomeSwipeAction.fromStorageValue(p[SWIPE_LEFT_ACTION]).toStorageValue(),
+            swipeLongAction = HomeLongSwipeAction.fromId(p[SWIPE_LONG_ACTION]).id,
             showHomeWidgets = p[SHOW_HOME_WIDGETS] ?: true,
             showQuickChips = p[SHOW_QUICK_CHIPS] ?: false,
             quickChips = parseQuickChips(p[QUICK_CHIPS_RAW]),
@@ -336,7 +341,7 @@ class PrefsRepository internal constructor(
                 DEFAULT_QUICK_BUTTON_TAP,
             ).toStorageValue(),
             quickButtonSwipeUpAction = QuickButtonAction.fromStorageValue(
-                p[QUICK_BUTTON_SWIPE_UP_ACTION],
+                p[QUICK_BUTTON_SWIPE_LONG_ACTION],
                 DEFAULT_QUICK_BUTTON_SWIPE_UP,
             ).toStorageValue(),
             mutedHubPackages = p[MUTED_HUB_PACKAGES] ?: emptySet(),
@@ -526,6 +531,10 @@ class PrefsRepository internal constructor(
         setSwipeAction(SWIPE_LEFT_ACTION, action)
     }
 
+    suspend fun setLongSwipeAction(action: HomeLongSwipeAction) {
+        dataStore.edit { it[SWIPE_LONG_ACTION] = action.id }
+    }
+
     private suspend fun setSwipeAction(
         key: Preferences.Key<String>,
         action: HomeSwipeAction,
@@ -603,7 +612,7 @@ class PrefsRepository internal constructor(
     }
 
     suspend fun setQuickButtonSwipeUpAction(action: QuickButtonAction) {
-        dataStore.edit { it[QUICK_BUTTON_SWIPE_UP_ACTION] = action.toStorageValue() }
+        dataStore.edit { it[QUICK_BUTTON_SWIPE_LONG_ACTION] = action.toStorageValue() }
     }
 
     suspend fun setHubPackageMuted(packageName: String, muted: Boolean) {

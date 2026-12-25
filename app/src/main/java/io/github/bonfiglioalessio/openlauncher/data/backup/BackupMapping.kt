@@ -18,6 +18,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_T
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.util.HomeLongSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppIconOverride
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
@@ -70,8 +71,9 @@ internal val RESTORED_PREF_KEYS: List<Preferences.Key<*>> = BackupSetting.all.ma
     PrefsRepository.QUICK_CHIPS_RAW,
     PrefsRepository.SWIPE_RIGHT_ACTION,
     PrefsRepository.SWIPE_LEFT_ACTION,
+    PrefsRepository.SWIPE_LONG_ACTION,
     PrefsRepository.QUICK_BUTTON_TAP_ACTION,
-    PrefsRepository.QUICK_BUTTON_SWIPE_UP_ACTION,
+    PrefsRepository.QUICK_BUTTON_SWIPE_LONG_ACTION,
     PrefsRepository.MUTED_HUB_PACKAGES,
 )
 
@@ -123,13 +125,16 @@ internal fun exportSettings(prefs: Preferences, profiles: ProfileSerials): Backu
         quickChips = quickChips,
         swipeRight = exportSwipe(prefs[PrefsRepository.SWIPE_RIGHT_ACTION], profiles),
         swipeLeft = exportSwipe(prefs[PrefsRepository.SWIPE_LEFT_ACTION], profiles),
+        swipeLong = prefs[PrefsRepository.SWIPE_LONG_ACTION]
+            ?.let { HomeLongSwipeAction.fromId(it).id }
+            ?.takeIf { it != HomeLongSwipeAction.DEFAULT.id },
         quickButtonTap = exportQuickButton(
             prefs[PrefsRepository.QUICK_BUTTON_TAP_ACTION],
             DEFAULT_QUICK_BUTTON_TAP,
             profiles,
         ),
         quickButtonSwipeUp = exportQuickButton(
-            prefs[PrefsRepository.QUICK_BUTTON_SWIPE_UP_ACTION],
+            prefs[PrefsRepository.QUICK_BUTTON_SWIPE_LONG_ACTION],
             DEFAULT_QUICK_BUTTON_SWIPE_UP,
             profiles,
         ),
@@ -300,6 +305,10 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
             .joinToString("\n") { it.storageKey }
     }
 
+    fun restoreLongSwipe(raw: String?): String? = raw?.takeIf { value ->
+        HomeLongSwipeAction.entries.any { it.id == value }
+    }
+
     fun restoreSwipe(raw: String?): String? = when {
         raw == null -> null
         raw.startsWith(SWIPE_APP_PREFIX) -> PortableAppKey.decode(raw.removePrefix(SWIPE_APP_PREFIX))
@@ -309,6 +318,7 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
     }
     restoreSwipe(s.swipeRight)?.let { values[PrefsRepository.SWIPE_RIGHT_ACTION] = it }
     restoreSwipe(s.swipeLeft)?.let { values[PrefsRepository.SWIPE_LEFT_ACTION] = it }
+    restoreLongSwipe(s.swipeLong)?.let { values[PrefsRepository.SWIPE_LONG_ACTION] = it }
 
     fun restoreQuickButton(raw: String?, default: QuickButtonAction): String? = when {
         raw == null -> null
@@ -322,7 +332,7 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
         values[PrefsRepository.QUICK_BUTTON_TAP_ACTION] = it
     }
     restoreQuickButton(s.quickButtonSwipeUp, DEFAULT_QUICK_BUTTON_SWIPE_UP)?.let {
-        values[PrefsRepository.QUICK_BUTTON_SWIPE_UP_ACTION] = it
+        values[PrefsRepository.QUICK_BUTTON_SWIPE_LONG_ACTION] = it
     }
 
     if (s.mutedHubPackages.isNotEmpty()) {
