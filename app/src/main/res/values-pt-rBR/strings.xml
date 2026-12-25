@@ -724,4 +724,9 @@
     <string name="mindful_delay_open_anyway">Abrir mesmo assim</string>
     <string name="mindful_delay_add">Adicionar pausa consciente</string>
     <string name="mindful_delay_remove">Remover pausa consciente</string>
+    <string name="settings_subsection_wide">Telas largas</string>
+    <string name="settings_allow_rotation">Permitir rotação da tela inicial</string>
+    <string name="settings_allow_rotation_desc">Gira a Tela inicial quando o dispositivo vira; ativado por padrão em tablets</string>
+    <string name="settings_two_column">Layout de duas colunas</string>
+    <string name="settings_two_column_desc">Divide os favoritos da Tela inicial em duas colunas em telas largas</string>
 </resources>

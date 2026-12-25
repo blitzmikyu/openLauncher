@@ -44,9 +44,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -238,6 +240,10 @@ fun HomeScreen(
     val homeShortcutKeys by viewModel.homeShortcutKeys.collectAsStateWithLifecycle()
     val prefsLoaded by viewModel.prefsLoaded.collectAsStateWithLifecycle()
     val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
+    val wideLayout = rememberWideLayoutInfo(
+        twoColumnLayout = homePrefs.twoColumnLayout,
+        allowHomeRotation = homePrefs.allowHomeRotation,
+    )
     val mediaState by viewModel.mediaState.collectAsStateWithLifecycle()
     val weatherSnapshot by viewModel.weatherSnapshot.collectAsStateWithLifecycle()
     val notificationPreviews by viewModel.notificationPreviews.collectAsStateWithLifecycle()
@@ -1385,9 +1391,16 @@ fun HomeScreen(
                 railVisible = homePrefs.showAlphabetOnHome,
                 sidePaddingDp = homePrefs.listSidePaddingDp,
             )
+            val wideSidePad = wideLayout.wideSidePaddingDp.dp
+            val listStartPad = maxOf(defaultStartPad, wideSidePad)
+            val listEndPad = maxOf(defaultEndPad, wideSidePad)
+            val contentStartPad = maxOf(appsStartPad, wideSidePad)
+            val contentEndPad = maxOf(appsEndPad, wideSidePad)
             val containerSize = LocalWindowInfo.current.containerSize
             val containerHeightDp = with(density) { containerSize.height.toDp() }
-            val fillRowWidth = shouldFillRowWidth(with(density) { containerSize.width.toDp() })
+            val fillRowWidth = wideLayout.twoColumnActive ||
+                shouldFillRowWidth(with(density) { containerSize.width.toDp() })
+            val homeIconSize = (32f * wideLayout.iconScale).dp
             val safeTopInsets = if (homePrefs.hideStatusBar) {
                 WindowInsets.displayCutout
             } else {
@@ -1575,7 +1588,7 @@ fun HomeScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = appsStartPad, end = appsEndPad),
+                                    .padding(start = contentStartPad, end = contentEndPad),
                             ) {
                                 Text(
                                     text = stringResource(R.string.home_empty_favorites),
@@ -1598,14 +1611,9 @@ fun HomeScreen(
                             }
                         }
                     } else {
-                        itemsIndexed(
-                            items = displayedEntries,
-                            key = { _, entry -> entry.stableKey },
-                        ) { index, entry ->
-                            val sorting = modals.sortFavoritesMode
-                            val sortListIndex = if (sorting) favoritesStartIndex + index else null
-                            val noOp: () -> Unit = {}
-                            val rowContent: @Composable () -> Unit = {
+                        val sorting = modals.sortFavoritesMode
+                        val noOp: () -> Unit = {}
+                        val renderEntry: @Composable (HomeEntry) -> Unit = { entry ->
                             when (entry) {
                                 is HomeEntry.App -> {
                                     val resolved = entry.appInfo
@@ -1632,6 +1640,7 @@ fun HomeScreen(
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
+                                        iconSize = homeIconSize,
                                         onClick = if (sorting) noOp else { { launchApp(resolved, false) } },
                                         onLongClick = if (sorting) {
                                             noOp
@@ -1666,6 +1675,7 @@ fun HomeScreen(
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
+                                        iconSize = homeIconSize,
                                         onClick = if (sorting) noOp else { { modals.openFolderId = entry.id } },
                                         onLongClick = if (sorting) noOp else { { modals.editingFolderId = entry.id } },
                                         onSwipeAction = if (sorting) noOp else { { modals.editingFolderId = entry.id } },
@@ -1681,6 +1691,7 @@ fun HomeScreen(
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
+                                        iconSize = homeIconSize,
                                         onClick = if (sorting) noOp else { { launchHomeShortcut(entry) } },
                                         onLongClick = if (sorting) noOp else { { modals.modalShortcut = entry } },
                                         onSwipeAction = if (sorting) noOp else { { modals.modalShortcut = entry } },
@@ -1689,16 +1700,20 @@ fun HomeScreen(
                                     )
                                 }
                             }
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = appsStartPad, end = appsEndPad),
-                            ) {
-                                if (sorting && sortListIndex != null) {
+                        }
+                        if (sorting) {
+                            itemsIndexed(
+                                items = sortFavorites,
+                                key = { _, entry -> entry.stableKey },
+                            ) { index, entry ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = contentStartPad, end = contentEndPad),
+                                ) {
                                     SortableFavoriteRow(
                                         dragDropState = favoritesSortDragState,
-                                        listIndex = sortListIndex,
+                                        listIndex = favoritesStartIndex + index,
                                         onRemove = { removeSortEntry(entry) },
                                         onRename = if (entry is HomeEntry.App) {
                                             { modals.renameApp = (entry as HomeEntry.App).appInfo }
@@ -1706,10 +1721,41 @@ fun HomeScreen(
                                             null
                                         },
                                     ) {
-                                        rowContent()
+                                        renderEntry(entry)
                                     }
-                                } else {
-                                    rowContent()
+                                }
+                            }
+                        } else if (wideLayout.twoColumnActive) {
+                            val pairedEntries = homeEntries.chunked(2)
+                            items(
+                                items = pairedEntries,
+                                key = { "home_pair:" + it.first().stableKey },
+                            ) { pair ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = contentStartPad, end = contentEndPad),
+                                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                                ) {
+                                    Box(modifier = Modifier.weight(1f)) { renderEntry(pair[0]) }
+                                    if (pair.size > 1) {
+                                        Box(modifier = Modifier.weight(1f)) { renderEntry(pair[1]) }
+                                    } else {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        } else {
+                            items(
+                                items = homeEntries,
+                                key = { it.stableKey },
+                            ) { entry ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = contentStartPad, end = contentEndPad),
+                                ) {
+                                    renderEntry(entry)
                                 }
                             }
                         }
@@ -1833,6 +1879,7 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .widthIn(max = wideLayout.contentWidthDp.dp)
                         .fillMaxWidth()
                         .onSizeChanged { bottomDockHeightPx = if (hasBottomDock) it.height else 0 }
                         .navigationBarsPadding()

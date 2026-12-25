@@ -1,0 +1,98 @@
+package io.github.bonfiglioalessio.openlauncher.ui.home
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WideLayoutTest {
+
+    @Test
+    fun `phone portrait stays single column with unscaled icons`() {
+        val info = computeWideLayout(
+            widthDp = 395,
+            heightDp = 880,
+            smallestWidthDp = 395,
+            allowHomeRotation = false,
+            twoColumnLayout = false,
+        )
+        assertFalse(info.isLargeScreen)
+        assertFalse(info.twoColumnActive)
+        assertFalse(info.showsWideSettings)
+        assertEquals(395, info.contentWidthDp)
+        assertEquals(0, info.wideSidePaddingDp)
+        assertEquals(1f, info.iconScale)
+    }
+
+    @Test
+    fun `tablet portrait defaults to two columns centered with capped icon scale`() {
+        val info = computeWideLayout(
+            widthDp = 876,
+            heightDp = 1400,
+            smallestWidthDp = 876,
+            allowHomeRotation = true,
+            twoColumnLayout = true,
+        )
+        assertTrue(info.isLargeScreen)
+        assertTrue(info.twoColumnActive)
+        assertTrue(info.showsWideSettings)
+        assertEquals(720, info.contentWidthDp)
+        assertEquals((876 - 720) / 2, info.wideSidePaddingDp)
+        assertEquals(1.3f, info.iconScale)
+    }
+
+    @Test
+    fun `tablet with two-column off centers a single narrow column`() {
+        val info = computeWideLayout(
+            widthDp = 876,
+            heightDp = 1400,
+            smallestWidthDp = 876,
+            allowHomeRotation = true,
+            twoColumnLayout = false,
+        )
+        assertTrue(info.isLargeScreen)
+        assertFalse(info.twoColumnActive)
+        assertEquals(520, info.contentWidthDp)
+        assertEquals((876 - 520) / 2, info.wideSidePaddingDp)
+        assertEquals(1.3f, info.iconScale)
+    }
+
+    @Test
+    fun `tablet landscape scales icons by height below the cap`() {
+        val info = computeWideLayout(
+            widthDp = 1400,
+            heightDp = 876,
+            smallestWidthDp = 876,
+            allowHomeRotation = true,
+            twoColumnLayout = true,
+        )
+        assertTrue(info.twoColumnActive)
+        assertEquals(720, info.contentWidthDp)
+        assertEquals(340, info.wideSidePaddingDp)
+        assertEquals(876f / 780f, info.iconScale, 0.001f)
+    }
+
+    @Test
+    fun `phone landscape allows two columns only when rotation and layout are on`() {
+        val rotationOff = computeWideLayout(880, 460, 395, allowHomeRotation = false, twoColumnLayout = true)
+        assertFalse(rotationOff.twoColumnActive)
+        assertEquals(880, rotationOff.contentWidthDp)
+        assertTrue(rotationOff.showsWideSettings)
+
+        val layoutOff = computeWideLayout(880, 460, 395, allowHomeRotation = true, twoColumnLayout = false)
+        assertFalse(layoutOff.twoColumnActive)
+        assertEquals(520, layoutOff.contentWidthDp)
+
+        val on = computeWideLayout(880, 460, 395, allowHomeRotation = true, twoColumnLayout = true)
+        assertTrue(on.twoColumnActive)
+        assertEquals(720, on.contentWidthDp)
+    }
+
+    @Test
+    fun `open two-column pref on a narrow portrait phone falls back to single column`() {
+        val info = computeWideLayout(395, 880, 395, allowHomeRotation = true, twoColumnLayout = true)
+        assertFalse(info.twoColumnActive)
+        assertEquals(395, info.contentWidthDp)
+        assertEquals(1f, info.iconScale)
+    }
+}
