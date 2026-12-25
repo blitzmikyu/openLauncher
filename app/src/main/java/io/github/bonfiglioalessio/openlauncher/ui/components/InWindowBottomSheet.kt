@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
@@ -244,6 +245,7 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
 fun <T : Any> BoxScope.InWindowPopup(
     item: T?,
     onDismiss: () -> Unit,
+    maxWidth: Dp = 420.dp,
     content: @Composable ColumnScope.(T) -> Unit,
 ) {
     val visible = item != null
@@ -292,7 +294,7 @@ fun <T : Any> BoxScope.InWindowPopup(
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 32.dp)
-            .widthIn(max = 420.dp)
+            .widthIn(max = maxWidth)
             .fillMaxWidth()
             .graphicsLayer {
                 val p = progress.value
