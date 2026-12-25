@@ -289,7 +289,9 @@ fun computeRailMetrics(
     systemFontScale: Float,
     leftHandMode: Boolean,
     edgeSizeDp: Float? = null,
+    engagementScale: Float = 1f,
 ): RailMetrics {
+    val scale = engagementScale.coerceIn(0.8f, 1.6f)
     val clampedFontScale = systemFontScale.coerceIn(0.85f, 1.35f)
     val heightScale = clampedFontScale.coerceAtLeast(1f)
     val maxHeightFraction = (0.56f + (heightScale - 1f) * 0.52f).coerceIn(0.56f, 0.74f)
@@ -298,19 +300,22 @@ fun computeRailMetrics(
     val railHeightDp = (entryCount.coerceAtLeast(0) * desiredRowHeightDp).coerceIn(140f, maxRailHeightDp)
     val slotHeightDp = if (entryCount > 0) railHeightDp / entryCount else desiredRowHeightDp
 
-    val desiredLetterDp = 13f * clampedFontScale
+    val desiredLetterDp = 13f * clampedFontScale * scale
     val maxLetterDp = (slotHeightDp * 0.84f).coerceAtLeast(9f)
     val letterFontSizeDp = desiredLetterDp.coerceAtMost(maxLetterDp)
     val letterLineHeightDp = (letterFontSizeDp + 1f).coerceAtMost(slotHeightDp.coerceAtLeast(letterFontSizeDp))
-    val letterWidthDp = (letterFontSizeDp * 1.55f).coerceIn(22f, 28f)
+    val letterWidthDp = (letterFontSizeDp * 1.55f).coerceIn(22f, 28f * scale)
 
-    val baseHitWidthDp = edgeSizeDp?.coerceIn(16f, 64f) ?: if (leftHandMode) 36f else 44f
-    // The touch strip follows the edge-size setting, while the visual rail keeps enough
-    // room for the letter column (letter width + edge padding + breathing room).
+    val baseHitWidthDp = edgeSizeDp
+        ?.coerceIn(16f, 64f)
+        ?.times(scale)
+        ?: (if (leftHandMode) 36f else 44f) * scale
+    // The touch strip follows the edge-size setting (scaled on tablets), while the visual
+    // rail keeps enough room for the letter column (letter width + edge padding + breathing room).
     val hitWidthDp = baseHitWidthDp
     val railWidthDp = maxOf(baseHitWidthDp, letterWidthDp + 14f)
 
-    val bubbleScale = heightScale
+    val bubbleScale = heightScale * scale
     return RailMetrics(
         railHeightDp = railHeightDp,
         letterFontSizeDp = letterFontSizeDp,
@@ -362,6 +367,7 @@ fun NiagaraWaveRail(
     onAccessibilitySelect: (RailEntry) -> Unit = {},
     scrubVisualState: RailScrubVisualState? = null,
     edgeSizeDp: Int? = null,
+    engagementScale: Float = 1f,
     /** When scrub visuals are shared, only the primary/visible rail should settle the resting position. */
     ownsRestingAnimation: Boolean = true,
     /** True when the partner rail (sharing these visuals) is already on screen. */
@@ -378,6 +384,7 @@ fun NiagaraWaveRail(
         systemFontScale = density.fontScale,
         leftHandMode = leftHandMode,
         edgeSizeDp = edgeSizeDp?.toFloat(),
+        engagementScale = engagementScale,
     )
 
     val baseWaveRadiusPx = with(density) { 140.dp.toPx() }

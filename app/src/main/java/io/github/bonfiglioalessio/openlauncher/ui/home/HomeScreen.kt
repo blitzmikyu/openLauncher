@@ -2086,6 +2086,7 @@ fun HomeScreen(
                     isOnHome = isHomeUiMode,
                     restingPositionPercent = homePrefs.alphabetRailPositionPercent,
                     currentEntry = currentRailEntry,
+                    engagementScale = wideLayout.railScale,
                     onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
                     edgeSizeDp = homePrefs.alphabetEdgeSizeDp,
                     modifier = Modifier
@@ -2123,6 +2124,7 @@ fun HomeScreen(
                     scrubVisualState = if (shareScrubVisuals) dualScrubVisualState else null,
                     ownsRestingAnimation = !shareScrubVisuals || railVisibility.activeSide == RailSide.LEFT,
                     partnerRailVisible = shareScrubVisuals && (railVisibility.leftVisible || railVisibility.rightVisible),
+                    engagementScale = wideLayout.railScale,
                     modifier = Modifier.align(Alignment.CenterStart),
                 )
                 NiagaraWaveRail(
@@ -2156,6 +2158,7 @@ fun HomeScreen(
                     scrubVisualState = if (shareScrubVisuals) dualScrubVisualState else null,
                     ownsRestingAnimation = !shareScrubVisuals || railVisibility.activeSide == RailSide.RIGHT,
                     partnerRailVisible = shareScrubVisuals && (railVisibility.leftVisible || railVisibility.rightVisible),
+                    engagementScale = wideLayout.railScale,
                     modifier = Modifier.align(Alignment.CenterEnd),
                 )
             }

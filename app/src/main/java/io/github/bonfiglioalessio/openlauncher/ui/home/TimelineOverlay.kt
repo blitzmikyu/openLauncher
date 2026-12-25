@@ -182,6 +182,12 @@ fun TimelineOverlay(
         buildDayTimelineItems(todoTasks, calendarEvents, selectedDayStartMillis)
     }
 
+    val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val horizontalPad = if (screenWidthDp > 560) {
+        maxOf(24, (screenWidthDp - 560) / 2)
+    } else {
+        24
+    }
     Column(
         modifier = modifier
             .fillMaxSize()

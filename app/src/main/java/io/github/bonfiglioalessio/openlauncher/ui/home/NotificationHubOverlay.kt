@@ -182,6 +182,12 @@ fun NotificationHubOverlay(
     val appsByPackage = remember(allApps) { allApps.associateBy { it.packageName } }
     val groups = remember(notifications) { groupHubNotifications(notifications) }
 
+    val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val horizontalPad = if (screenWidthDp > 560) {
+        maxOf(20, (screenWidthDp - 560) / 2)
+    } else {
+        20
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
