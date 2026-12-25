@@ -178,16 +178,16 @@ fun AppActionModal(
 
             // Private Space apps are never persisted, so they cannot be pinned to favorites.
             if (!app.isPrivateSpace) {
-                if (!isFavorite) {
-                    ModalActionRow(
-                        iconRes = R.drawable.ic_star_outline,
-                        label = stringResource(R.string.add_to_favorites),
-                        onClick = {
-                            onToggleFavorite()
-                            onDismiss()
-                        },
-                    )
-                }
+                ModalActionRow(
+                    iconRes = if (isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_outline,
+                    label = stringResource(
+                        if (isFavorite) R.string.remove_from_favorites else R.string.add_to_favorites
+                    ),
+                    onClick = {
+                        onToggleFavorite()
+                        onDismiss()
+                    },
+                )
                 if (onAddToFolder != null) {
                     ModalActionRow(
                         iconRes = R.drawable.ic_folder,

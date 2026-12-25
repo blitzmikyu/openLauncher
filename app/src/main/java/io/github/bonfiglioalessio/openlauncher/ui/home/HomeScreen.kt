@@ -862,7 +862,8 @@ fun HomeScreen(
                         }
                     }
                 }
-                .pointerInput(swipeThresholdPx) {
+                .pointerInput(swipeThresholdPx, modals.sortFavoritesMode) {
+                    if (modals.sortFavoritesMode) return@pointerInput
                     var totalDx = 0f
                     var totalDy = 0f
                     var triggered = false
@@ -901,8 +902,8 @@ fun HomeScreen(
                         },
                     )
                 }
-                .pointerInput(homePrefs.doubleTapToLock) {
-                    if (homePrefs.doubleTapToLock) {
+                .pointerInput(homePrefs.doubleTapToLock, modals.sortFavoritesMode) {
+                    if (homePrefs.doubleTapToLock && !modals.sortFavoritesMode) {
                         detectTapGestures(
                             onDoubleTap = { tapOffset ->
                                 if (currentUiMode is HomeUiMode.Home &&
@@ -1005,7 +1006,8 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(top = safeTopDp)
-                    .pointerInput(homeListState, homeSwipeController) {
+                    .pointerInput(homeListState, homeSwipeController, modals.sortFavoritesMode) {
+                        if (modals.sortFavoritesMode) return@pointerInput
                         try {
                             awaitEachGesture {
                                 awaitFirstDown(
@@ -1031,7 +1033,10 @@ fun HomeScreen(
                         }
                     }
                     .overscroll(homeOverscroll)
-                    .nestedScroll(homeNestedScroll),
+                    .then(
+                        if (modals.sortFavoritesMode) Modifier
+                        else Modifier.nestedScroll(homeNestedScroll),
+                    ),
             ) {
                 if (homePrefs.showClock) {
                     item(key = "home_clock_header") {
@@ -1170,7 +1175,7 @@ fun HomeScreen(
                                         app = resolved,
                                         badgeCount = notifCount,
                                         notifications = inlineNotifications[resolved.appKey].orEmpty(),
-                                        inlineEnabled = homePrefs.inlineNotificationsFavorites,
+                                        inlineEnabled = homePrefs.inlineNotificationsFavorites && !sorting,
                                         expanded = resolved.appKey in expandedFavoriteKeys,
                                         onExpandedChange = { open ->
                                             expandedFavoriteKeys = if (open) {
@@ -1531,7 +1536,8 @@ fun HomeScreen(
         }
 
         // 3. GPU-Driven Wave Alphabet Rail (optionally visible on Home, always touchable on edge)
-        if (uiMode !is HomeUiMode.Search &&
+        if (!modals.sortFavoritesMode &&
+            uiMode !is HomeUiMode.Search &&
             uiMode !is HomeUiMode.RecentInstalls &&
             uiMode !is HomeUiMode.Timeline &&
             uiMode !is HomeUiMode.NotificationHub
@@ -1831,6 +1837,8 @@ private fun SortableFavoriteRow(
             modifier = Modifier
                 .padding(start = 2.dp, end = 2.dp)
                 .size(32.dp)
+                .clip(CircleShape)
+                .background(ButtonFill, CircleShape)
                 .padding(4.dp)
                 .dragHandle(dragDropState, listIndex),
         )
@@ -1842,6 +1850,7 @@ private fun SortableFavoriteRow(
                 .padding(end = 10.dp)
                 .size(32.dp)
                 .clip(CircleShape)
+                .background(ButtonFill, CircleShape)
                 .clickable { onRemove() }
                 .padding(7.dp),
         )
