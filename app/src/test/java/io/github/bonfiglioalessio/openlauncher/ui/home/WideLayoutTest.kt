@@ -22,6 +22,7 @@ class WideLayoutTest {
         assertEquals(395, info.contentWidthDp)
         assertEquals(0, info.wideSidePaddingDp)
         assertEquals(1f, info.iconScale)
+        assertEquals(1f, info.railScale)
     }
 
     @Test
@@ -39,6 +40,7 @@ class WideLayoutTest {
         assertEquals(720, info.contentWidthDp)
         assertEquals((876 - 720) / 2, info.wideSidePaddingDp)
         assertEquals(1.3f, info.iconScale)
+        assertEquals(1.3f, info.railScale)
     }
 
     @Test

@@ -44,6 +44,7 @@ fun NiagaraBottomSheet(
         sheetState = sheetState,
         sheetGesturesEnabled = sheetGesturesEnabled,
         modifier = Modifier.statusBarsPadding(),
+        sheetMaxWidth = 560.dp,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = colors.container,
         contentColor = colors.ink,

@@ -14,6 +14,8 @@ internal data class WideLayoutInfo(
     val twoColumnActive: Boolean,
     val contentWidthDp: Int,
     val iconScale: Float,
+    /** Scale for the edge alphabet rail's hit zone and letters on wide screens. */
+    val railScale: Float,
     val wideSidePaddingDp: Int,
     val showsWideSettings: Boolean,
 )
@@ -50,6 +52,7 @@ internal fun computeWideLayout(
         twoColumnActive = twoCol,
         contentWidthDp = contentWidth,
         iconScale = iconScale,
+        railScale = if (wide) maxOf(1.3f, iconScale) else 1f,
         wideSidePaddingDp = sidePad,
         showsWideSettings = isLarge || widthDp >= LARGE_SCREEN_SW_DP,
     )

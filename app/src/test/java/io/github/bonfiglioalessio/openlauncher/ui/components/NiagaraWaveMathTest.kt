@@ -433,4 +433,23 @@ class NiagaraWaveMathTest {
         assertTrue(browseFallbackToPreferred.leftVisible)
         assertFalse(browseFallbackToPreferred.rightVisible)
     }
+
+    @Test
+    fun `engagement scale widens the edge hit zone and letters`() {
+        val base = computeRailMetrics(
+            entryCount = 5,
+            screenHeightDp = 800f,
+            systemFontScale = 1f,
+            leftHandMode = false,
+        )
+        val scaled = computeRailMetrics(
+            entryCount = 5,
+            screenHeightDp = 800f,
+            systemFontScale = 1f,
+            leftHandMode = false,
+            engagementScale = 1.3f,
+        )
+        assertEquals(1.3f * base.hitWidthDp, scaled.hitWidthDp, 0.01f)
+        assertEquals(1.3f * base.letterFontSizeDp, scaled.letterFontSizeDp, 0.01f)
+    }
 }

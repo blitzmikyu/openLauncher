@@ -53,13 +53,19 @@ fun RecentInstallsOverlay(
     val density = LocalDensity.current
     val fillRowWidth = shouldFillRowWidth(with(density) { LocalWindowInfo.current.containerSize.width.toDp() })
 
+    val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val horizontalPad = if (screenWidthDp > 560) {
+        maxOf(24, (screenWidthDp - 560) / 2)
+    } else {
+        24
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.58f))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = horizontalPad.dp),
     ) {
         Spacer(modifier = Modifier.height(16.dp))
         Row(
