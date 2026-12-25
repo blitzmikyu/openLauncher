@@ -534,4 +534,6 @@
     <string name="settings_allow_rotation_desc">Kiertää aloitusnäytön, kun laite kääntyy; oletuksena päällä tableteissa</string>
     <string name="settings_two_column">Kaksisarakkeinen asettelu</string>
     <string name="settings_two_column_desc">Jakaa aloitusnäytön suosikit kahteen sarakkeeseen leveillä näytöillä</string>
+    <string name="sort_mode">Muokkaa suosikkeja</string>
+    <string name="save_order">Tallenna järjestys</string>
 </resources>

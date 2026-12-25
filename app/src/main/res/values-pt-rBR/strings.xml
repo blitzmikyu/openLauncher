@@ -535,4 +535,6 @@
     <string name="settings_allow_rotation_desc">Gira a Tela inicial quando o dispositivo vira; ativado por padrão em tablets</string>
     <string name="settings_two_column">Layout de duas colunas</string>
     <string name="settings_two_column_desc">Divide os favoritos da Tela inicial em duas colunas em telas largas</string>
+    <string name="sort_mode">Editar favoritos</string>
+    <string name="save_order">Salvar ordem</string>
 </resources>

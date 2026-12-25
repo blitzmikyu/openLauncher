@@ -537,4 +537,6 @@
     <string name="settings_allow_rotation_desc">Περιστρέφει την Αρχική όταν περιστρέφεται η συσκευή· ενεργό από προεπιλογή σε tablets</string>
     <string name="settings_two_column">Διάταξη δύο στηλών</string>
     <string name="settings_two_column_desc">Χωρίζει τα αγαπημένα της Αρχικής σε δύο στήλες σε φαρδιές οθόνες</string>
+    <string name="sort_mode">Επεξεργασία αγαπημένων</string>
+    <string name="save_order">Αποθήκευση σειράς</string>
 </resources>

@@ -60,6 +60,7 @@ fun AppActionModal(
     homeShortcutKeys: Set<String> = emptySet(),
     onToggleShortcutOnHome: ((AppShortcutItem) -> Unit)? = null,
     onCreateShortcut: ((ShortcutConfigItem) -> Unit)? = null,
+    onSortFavorites: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -177,16 +178,16 @@ fun AppActionModal(
 
             // Private Space apps are never persisted, so they cannot be pinned to favorites.
             if (!app.isPrivateSpace) {
-                ModalActionRow(
-                    iconRes = if (isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_outline,
-                    label = stringResource(
-                        if (isFavorite) R.string.remove_from_favorites else R.string.add_to_favorites
-                    ),
-                    onClick = {
-                        onToggleFavorite()
-                        onDismiss()
-                    },
-                )
+                if (!isFavorite) {
+                    ModalActionRow(
+                        iconRes = R.drawable.ic_star_outline,
+                        label = stringResource(R.string.add_to_favorites),
+                        onClick = {
+                            onToggleFavorite()
+                            onDismiss()
+                        },
+                    )
+                }
                 if (onAddToFolder != null) {
                     ModalActionRow(
                         iconRes = R.drawable.ic_folder,
@@ -207,6 +208,17 @@ fun AppActionModal(
                         },
                     )
                 }
+            }
+
+            if (onSortFavorites != null) {
+                ModalActionRow(
+                    iconRes = R.drawable.ic_sort_by_alpha,
+                    label = stringResource(R.string.sort_mode),
+                    onClick = {
+                        onDismiss()
+                        onSortFavorites()
+                    },
+                )
             }
 
             // Private Space apps are never persisted, so they keep their system name.
