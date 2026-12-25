@@ -529,4 +529,9 @@
     <string name="clock_hidden">Piilotettu</string>
     <string name="settings_clock_position">Kellon sijainti</string>
     <string name="settings_clock_position_desc">Siirrä kelloa ylemmäs tai alemmas aloitusnäytössä</string>
+    <string name="settings_subsection_wide">Laajat näytöt</string>
+    <string name="settings_allow_rotation">Salli aloitusnäytön kierto</string>
+    <string name="settings_allow_rotation_desc">Kiertää aloitusnäytön, kun laite kääntyy; oletuksena päällä tableteissa</string>
+    <string name="settings_two_column">Kaksisarakkeinen asettelu</string>
+    <string name="settings_two_column_desc">Jakaa aloitusnäytön suosikit kahteen sarakkeeseen leveillä näytöillä</string>
 </resources>

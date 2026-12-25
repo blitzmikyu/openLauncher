@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
@@ -724,6 +725,15 @@ fun SettingsScreen(
                                 },
                                 onAlphabetPosChangeFinished = { percent ->
                                     scope.launch { prefsRepository.setAlphabetRailPositionPercent(percent) }
+                                },
+                                showWideSettings = LocalConfiguration.current.let {
+                                    it.smallestScreenWidthDp >= 600 || it.screenWidthDp >= 600
+                                },
+                                onAllowHomeRotationChange = { enabled ->
+                                    scope.launch { prefsRepository.setAllowHomeRotation(enabled) }
+                                },
+                                onTwoColumnLayoutChange = { enabled ->
+                                    scope.launch { prefsRepository.setTwoColumnLayout(enabled) }
                                 },
                             )
                         }

@@ -715,6 +715,9 @@ internal fun NavigationAndSearchSettingsContent(
     onAlphabetOnBothSidesChange: (Boolean) -> Unit,
     onShowAlphabetOnHomeChange: (Boolean) -> Unit,
     onAlphabetPosChangeFinished: (Int) -> Unit,
+    showWideSettings: Boolean,
+    onAllowHomeRotationChange: (Boolean) -> Unit,
+    onTwoColumnLayoutChange: (Boolean) -> Unit,
 ) {
     var alphabetPosSlider by remember(homePrefs.alphabetRailPositionPercent) {
         mutableFloatStateOf(homePrefs.alphabetRailPositionPercent.toFloat())
@@ -825,6 +828,22 @@ internal fun NavigationAndSearchSettingsContent(
         valueRange = 0f..100f,
         steps = 19,
     )
+    if (showWideSettings) {
+        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+        SectionHeader(stringResource(R.string.settings_subsection_wide))
+        SettingsToggle(
+            title = stringResource(R.string.settings_allow_rotation),
+            subtitle = stringResource(R.string.settings_allow_rotation_desc),
+            checked = homePrefs.allowHomeRotation,
+            onCheckedChange = onAllowHomeRotationChange,
+        )
+        SettingsToggle(
+            title = stringResource(R.string.settings_two_column),
+            subtitle = stringResource(R.string.settings_two_column_desc),
+            checked = homePrefs.twoColumnLayout,
+            onCheckedChange = onTwoColumnLayoutChange,
+        )
+    }
 }
 
 @Composable

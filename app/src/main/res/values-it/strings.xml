@@ -536,4 +536,9 @@
     <string name="clock_hidden">Nascosto</string>
     <string name="settings_clock_position">Posizione orologio</string>
     <string name="settings_clock_position_desc">Sposta l\'orologio più in alto o più in basso nella Home</string>
+    <string name="settings_subsection_wide">Schermi larghi</string>
+    <string name="settings_allow_rotation">Consenti rotazione schermata Home</string>
+    <string name="settings_allow_rotation_desc">Ruota la Home quando il dispositivo gira; attiva per impostazione predefinita sui tablet</string>
+    <string name="settings_two_column">Layout a due colonne</string>
+    <string name="settings_two_column_desc">Divide i preferiti della Home in due colonne sugli schermi larghi</string>
 </resources>

@@ -3,6 +3,7 @@ package io.github.bonfiglioalessio.openlauncher
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.Color
 import android.os.Bundle
@@ -20,6 +21,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -169,6 +171,17 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             val rootUiPrefs by prefsRepository.rootUiPrefs.collectAsState(initial = RootUiPrefs())
+            val homePrefs by prefsRepository.homePrefs.collectAsState(initial = null)
+            val configuration = LocalConfiguration.current
+            val allowRotation = homePrefs?.allowHomeRotation
+                ?: (configuration.smallestScreenWidthDp >= 600)
+            LaunchedEffect(allowRotation) {
+                requestedOrientation = if (allowRotation) {
+                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                } else {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                }
+            }
             SideEffect {
                 currentWidgetCount = rootUiPrefs.homeWidgetCount
             }

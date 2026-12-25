@@ -74,6 +74,10 @@ data class HomePrefs(
     val hideNavBar: Boolean = true,
     val leftHandMode: Boolean = false,
     val alphabetOnBothSides: Boolean = false,
+    /** Rotate Home when the device turns; defaults to on for large screens. */
+    val allowHomeRotation: Boolean = false,
+    /** Split Home favorites into two columns on wide screens; defaults to on for large screens. */
+    val twoColumnLayout: Boolean = false,
     val textSizeScale: Float = 1f,
     /** When true, Home and the drawer use [homeTextSizeSp] and [drawerTextSizeSp] instead of [textSizeScale]. */
     val separateTextSizes: Boolean = false,
@@ -169,15 +173,21 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 @Singleton
 class PrefsRepository internal constructor(
     private val dataStore: DataStore<Preferences>,
+    private val defaultLargeScreen: Boolean = false,
 ) {
     @Inject
-    constructor(@ApplicationContext context: Context) : this(context.dataStore)
+    constructor(@ApplicationContext context: Context) : this(
+        dataStore = context.dataStore,
+        defaultLargeScreen = context.resources.configuration.smallestScreenWidthDp >= 600,
+    )
 
     companion object Keys {
         val HIDE_STATUS_BAR = booleanPreferencesKey("hide_status_bar")
         val HIDE_NAV_BAR = booleanPreferencesKey("hide_nav_bar")
         val LEFT_HAND_MODE = booleanPreferencesKey("left_hand_mode")
         val ALPHABET_ON_BOTH_SIDES = booleanPreferencesKey("alphabet_on_both_sides")
+        val ALLOW_HOME_ROTATION = booleanPreferencesKey("allow_home_rotation")
+        val TWO_COLUMN_LAYOUT = booleanPreferencesKey("two_column_layout")
         val TEXT_SIZE_SCALE = intPreferencesKey("text_size_scale")
         val SEPARATE_TEXT_SIZES = booleanPreferencesKey("separate_text_sizes")
         /** App-name size on Home, in sp; unset follows [TEXT_SIZE_SCALE]. */
@@ -292,6 +302,8 @@ class PrefsRepository internal constructor(
             hideNavBar = p[HIDE_NAV_BAR] ?: true,
             leftHandMode = p[LEFT_HAND_MODE] ?: false,
             alphabetOnBothSides = p[ALPHABET_ON_BOTH_SIDES] ?: false,
+            allowHomeRotation = p[ALLOW_HOME_ROTATION] ?: defaultLargeScreen,
+            twoColumnLayout = p[TWO_COLUMN_LAYOUT] ?: defaultLargeScreen,
             textSizeScale = textScale,
             separateTextSizes = p[SEPARATE_TEXT_SIZES] ?: false,
             homeTextSizeSp = p[HOME_TEXT_SIZE_SP]?.let(::clampAreaTextSp) ?: areaTextSpForScale(textScale),
@@ -370,6 +382,14 @@ class PrefsRepository internal constructor(
 
     suspend fun setAlphabetOnBothSides(enabled: Boolean) {
         dataStore.edit { it[ALPHABET_ON_BOTH_SIDES] = enabled }
+    }
+
+    suspend fun setAllowHomeRotation(enabled: Boolean) {
+        dataStore.edit { it[ALLOW_HOME_ROTATION] = enabled }
+    }
+
+    suspend fun setTwoColumnLayout(enabled: Boolean) {
+        dataStore.edit { it[TWO_COLUMN_LAYOUT] = enabled }
     }
 
     suspend fun setTextSizeScale(scalePercent: Int) {

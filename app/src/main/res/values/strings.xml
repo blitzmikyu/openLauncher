@@ -529,4 +529,9 @@
     <string name="clock_hidden">Hidden</string>
     <string name="settings_clock_position">Clock position</string>
     <string name="settings_clock_position_desc">Move the clock higher or lower on Home</string>
+    <string name="settings_subsection_wide">Wide screens</string>
+    <string name="settings_allow_rotation">Allow home screen rotation</string>
+    <string name="settings_allow_rotation_desc">Rotate Home when the device turns; on by default on tablets</string>
+    <string name="settings_two_column">Two-column layout</string>
+    <string name="settings_two_column_desc">Split Home favorites into two columns on wide screens</string>
 </resources>

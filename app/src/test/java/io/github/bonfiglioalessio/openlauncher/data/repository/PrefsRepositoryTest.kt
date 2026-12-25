@@ -543,4 +543,23 @@ class PrefsRepositoryTest {
             )
         }
 
+    @Test
+    fun `rotation and two-column layout default on for large screens and can be turned off`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("test_prefs_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            val repo = PrefsRepository(dataStore, defaultLargeScreen = true)
+            val defaults = repo.homePrefs.first()
+            assertTrue(defaults.allowHomeRotation)
+            assertTrue(defaults.twoColumnLayout)
+
+            repo.setAllowHomeRotation(false)
+            repo.setTwoColumnLayout(false)
+            val changed = repo.homePrefs.first()
+            assertFalse(changed.allowHomeRotation)
+            assertFalse(changed.twoColumnLayout)
+        }
 }

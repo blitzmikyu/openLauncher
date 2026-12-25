@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.lazy.LazyColumn
@@ -192,6 +194,10 @@ fun HomeScreen(
     val homeShortcutKeys by viewModel.homeShortcutKeys.collectAsStateWithLifecycle()
     val prefsLoaded by viewModel.prefsLoaded.collectAsStateWithLifecycle()
     val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
+    val wideLayout = rememberWideLayoutInfo(
+        twoColumnLayout = homePrefs.twoColumnLayout,
+        allowHomeRotation = homePrefs.allowHomeRotation,
+    )
     val mediaState by viewModel.mediaState.collectAsStateWithLifecycle()
     val notificationPreviews by viewModel.notificationPreviews.collectAsStateWithLifecycle()
     val allApps by viewModel.allApps.collectAsStateWithLifecycle()
@@ -817,9 +823,14 @@ fun HomeScreen(
                 leftHandMode = railVisibility.activeSide == RailSide.LEFT,
                 railVisible = homePrefs.showAlphabetOnHome,
             )
+            val wideSidePad = wideLayout.wideSidePaddingDp.dp
+            val listStartPad = maxOf(startPad, wideSidePad)
+            val listEndPad = maxOf(endPad, wideSidePad)
             val containerSize = LocalWindowInfo.current.containerSize
             val containerHeightDp = with(density) { containerSize.height.toDp() }
-            val fillRowWidth = shouldFillRowWidth(with(density) { containerSize.width.toDp() })
+            val fillRowWidth = wideLayout.twoColumnActive ||
+                shouldFillRowWidth(with(density) { containerSize.width.toDp() })
+            val homeIconSize = (32f * wideLayout.iconScale).dp
             val safeTopInsets = if (homePrefs.hideStatusBar) {
                 WindowInsets.displayCutout
             } else {
@@ -833,8 +844,8 @@ fun HomeScreen(
                     state = homeListState,
                     overscrollEffect = null,
                 contentPadding = PaddingValues(
-                    start = startPad,
-                    end = endPad,
+                    start = listStartPad,
+                    end = listEndPad,
                     top = contentTopPaddingDp,
                     bottom = bottomListPadding,
                 ),
@@ -981,10 +992,7 @@ fun HomeScreen(
                             }
                         }
                     } else {
-                        items(
-                            items = homeEntries,
-                            key = { it.stableKey },
-                        ) { entry ->
+                        val renderEntry: @Composable (HomeEntry) -> Unit = { entry ->
                             when (entry) {
                                 is HomeEntry.App -> {
                                     val resolved = entry.appInfo
@@ -1011,6 +1019,7 @@ fun HomeScreen(
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
+                                        iconSize = homeIconSize,
                                         onClick = { launchApp(resolved, false) },
                                         onLongClick = {
                                             modals.modalFolderContextId = null
@@ -1036,6 +1045,7 @@ fun HomeScreen(
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
+                                        iconSize = homeIconSize,
                                         onClick = { modals.openFolderId = entry.id },
                                         onLongClick = { modals.editingFolderId = entry.id },
                                         onSwipeAction = { modals.editingFolderId = entry.id },
@@ -1051,6 +1061,7 @@ fun HomeScreen(
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
+                                        iconSize = homeIconSize,
                                         onClick = {
                                             if (!viewModel.launchHomeShortcut(entry)) {
                                                 context.showToast(
@@ -1065,6 +1076,32 @@ fun HomeScreen(
                                 }
                             }
                         }
+                        if (wideLayout.twoColumnActive) {
+                            val pairedEntries = homeEntries.chunked(2)
+                            items(
+                                items = pairedEntries,
+                                key = { "home_pair:" + it.first().stableKey },
+                            ) { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                                ) {
+                                    Box(modifier = Modifier.weight(1f)) { renderEntry(pair[0]) }
+                                    if (pair.size > 1) {
+                                        Box(modifier = Modifier.weight(1f)) { renderEntry(pair[1]) }
+                                    } else {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        } else {
+                            items(
+                                items = homeEntries,
+                                key = { it.stableKey },
+                            ) { entry ->
+                                renderEntry(entry)
+                            }
+                        }
                     }
                 }
             }
@@ -1074,6 +1111,7 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .widthIn(max = wideLayout.contentWidthDp.dp)
                         .fillMaxWidth()
                         .onSizeChanged { bottomDockHeightPx = if (hasBottomDock) it.height else 0 }
                         .navigationBarsPadding()
