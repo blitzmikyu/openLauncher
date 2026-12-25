@@ -74,7 +74,7 @@ data class HomePrefs(
     val hideNavBar: Boolean = true,
     val leftHandMode: Boolean = false,
     // Niagara model: alphabet scrub works from both edges by default (dual rails).
-    val alphabetOnBothSides: Boolean = true,
+    val alphabetOnBothSides: Boolean = false,
     /** In dual-edge mode only the right-side alphabet is displayed (Niagara model). */
     val alphabetRightSideOnly: Boolean = true,
     /** Width (dp) of the edge strip that starts alphabet scrubbing and the rail hit width. */
@@ -298,7 +298,7 @@ class PrefsRepository internal constructor(
             hideStatusBar = p[HIDE_STATUS_BAR] ?: true,
             hideNavBar = p[HIDE_NAV_BAR] ?: true,
             leftHandMode = p[LEFT_HAND_MODE] ?: false,
-            alphabetOnBothSides = p[ALPHABET_ON_BOTH_SIDES] ?: true,
+            alphabetOnBothSides = p[ALPHABET_ON_BOTH_SIDES] ?: false,
             alphabetRightSideOnly = p[ALPHABET_RIGHT_SIDE_ONLY] ?: true,
             alphabetEdgeSizeDp = (p[ALPHABET_EDGE_SIZE_DP] ?: 32).coerceIn(16, 64),
             textSizeScale = textScale,

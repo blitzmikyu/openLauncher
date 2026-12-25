@@ -220,6 +220,8 @@ fun HomeScreen(
     var activeScrubSide by remember { mutableStateOf<RailSide?>(null) }
     // Shared rail visuals so left-edge scrubs animate the visible right-side rail.
     val dualScrubVisualState = remember { RailScrubVisualState() }
+    // Only the single-visible-rail mode shares rail visuals between both edge instances.
+    val shareScrubVisuals = homePrefs.alphabetOnBothSides && homePrefs.alphabetRightSideOnly
 
     val isHomeUiMode = uiMode is HomeUiMode.Home
     LaunchedEffect(isHomeUiMode, homePrefs.alphabetOnBothSides) {
@@ -1348,7 +1350,9 @@ fun HomeScreen(
                     exposeSemantics = railVisibility.activeSide == RailSide.LEFT,
                     onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
                     edgeSizeDp = homePrefs.alphabetEdgeSizeDp,
-                    scrubVisualState = dualScrubVisualState,
+                    scrubVisualState = if (shareScrubVisuals) dualScrubVisualState else null,
+                    ownsRestingAnimation = !shareScrubVisuals || railVisibility.activeSide == RailSide.LEFT,
+                    partnerRailVisible = railVisibility.leftVisible || railVisibility.rightVisible,
                     modifier = Modifier.align(Alignment.CenterStart),
                 )
                 NiagaraWaveRail(
@@ -1379,7 +1383,9 @@ fun HomeScreen(
                     exposeSemantics = railVisibility.activeSide == RailSide.RIGHT,
                     onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
                     edgeSizeDp = homePrefs.alphabetEdgeSizeDp,
-                    scrubVisualState = dualScrubVisualState,
+                    scrubVisualState = if (shareScrubVisuals) dualScrubVisualState else null,
+                    ownsRestingAnimation = !shareScrubVisuals || railVisibility.activeSide == RailSide.RIGHT,
+                    partnerRailVisible = railVisibility.leftVisible || railVisibility.rightVisible,
                     modifier = Modifier.align(Alignment.CenterEnd),
                 )
             }
