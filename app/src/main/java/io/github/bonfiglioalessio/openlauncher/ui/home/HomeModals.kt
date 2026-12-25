@@ -71,6 +71,7 @@ internal class HomeModalState {
     var showEditQuickChips by mutableStateOf(false)
     var showEditQuickButton by mutableStateOf(false)
     var showEditWidgets by mutableStateOf(false)
+    var sortFavoritesMode by mutableStateOf(false)
     var showAccessibilityDisclosure by mutableStateOf(false)
 
     fun openNewTodo(
@@ -105,6 +106,7 @@ internal class HomeModalState {
         showEditQuickChips = false
         showEditQuickButton = false
         showEditWidgets = false
+        sortFavoritesMode = false
         showAccessibilityDisclosure = false
     }
 }
@@ -197,6 +199,11 @@ internal fun BoxScope.HomeModalsHost(
             },
             onRemoveFromFolder = if (activeContextFolderId != null && !activeModalApp.isPrivateSpace) {
                 { viewModel.removeAppFromFolder(activeContextFolderId, activeModalApp) }
+            } else {
+                null
+            },
+            onSortFavorites = if (!activeModalApp.isPrivateSpace && activeModalApp.appKey in favoriteKeys) {
+                { modals.sortFavoritesMode = true }
             } else {
                 null
             },
