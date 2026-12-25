@@ -9,18 +9,11 @@ import kotlin.math.abs
  * trigger Search or expand the notification shade in the same motion; a deliberate pull
  * starting while the list rests at that boundary is required instead.
  */
-/** What a home-list boundary pull resolves to; [isLong] marks a deliberate long downward pull. */
-data class HomeSwipeTrigger(
-    val direction: SwipeDirection,
-    val isLong: Boolean = false,
-)
-
 class HomeBoundarySwipeController(
     private val staticPullThresholdPx: Float,
     private val scrollablePullThresholdPx: Float,
     private val flingVelocityThresholdPx: Float,
     private val minFlickPullPx: Float,
-    private val longPullThresholdPx: Float,
 ) {
     private var armed = false
     private var fired = false
@@ -112,7 +105,7 @@ class HomeBoundarySwipeController(
         velocityY: Float,
         canScrollForward: Boolean,
         canScrollBackward: Boolean,
-    ): HomeSwipeTrigger? {
+    ): SwipeDirection? {
         if (!armed || fired || edgePull == 0f) return null
 
         val direction = when {
@@ -130,14 +123,13 @@ class HomeBoundarySwipeController(
         val passedFlick = abs(edgePull) >= minFlickPullPx &&
             edgePull * velocityY > 0f &&
             abs(velocityY) >= flingVelocityThresholdPx
-        val isLongDown = direction == SwipeDirection.DOWN && abs(edgePull) >= longPullThresholdPx
-        if (!passedPull && !passedFlick && !isLongDown) return null
+        if (!passedPull && !passedFlick) return null
 
         fired = true
         armed = false
         edgePull = 0f
         thresholdFeedbackSent = false
-        return HomeSwipeTrigger(direction = direction, isLong = isLongDown)
+        return direction
     }
 
     fun onPostFling() {

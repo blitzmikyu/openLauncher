@@ -13,7 +13,6 @@ class HomeBoundarySwipeControllerTest {
         scrollablePullThresholdPx = 80f,
         flingVelocityThresholdPx = 1500f,
         minFlickPullPx = 12f,
-        longPullThresholdPx = 200f,
     )
 
     @Test
@@ -196,7 +195,7 @@ class HomeBoundarySwipeControllerTest {
         )
 
         assertEquals(
-            HomeSwipeTrigger(SwipeDirection.UP),
+            SwipeDirection.UP,
             controller.onPreFling(
                 velocityY = -50f,
                 canScrollForward = false,
@@ -258,7 +257,7 @@ class HomeBoundarySwipeControllerTest {
             ),
         )
         assertEquals(
-            HomeSwipeTrigger(SwipeDirection.UP),
+            SwipeDirection.UP,
             controller.onPreFling(
                 velocityY = 0f,
                 canScrollForward = false,
@@ -284,7 +283,7 @@ class HomeBoundarySwipeControllerTest {
             ),
         )
         assertEquals(
-            HomeSwipeTrigger(SwipeDirection.UP),
+            SwipeDirection.UP,
             controller.onPreFling(
                 velocityY = -1800f,
                 canScrollForward = false,
@@ -393,7 +392,7 @@ class HomeBoundarySwipeControllerTest {
             ),
         )
         assertEquals(
-            HomeSwipeTrigger(SwipeDirection.UP),
+            SwipeDirection.UP,
             controller.onPreFling(
                 velocityY = 0f,
                 canScrollForward = false,
@@ -416,7 +415,7 @@ class HomeBoundarySwipeControllerTest {
             ),
         )
         assertEquals(
-            HomeSwipeTrigger(SwipeDirection.DOWN),
+            SwipeDirection.DOWN,
             controller.onPreFling(
                 velocityY = 0f,
                 canScrollForward = false,
@@ -433,7 +432,7 @@ class HomeBoundarySwipeControllerTest {
         )
         controller.onPostScroll(0f, -14f, canScrollForward = false, canScrollBackward = false)
         assertEquals(
-            HomeSwipeTrigger(SwipeDirection.UP),
+            SwipeDirection.UP,
             controller.onPreFling(-1600f, canScrollForward = false, canScrollBackward = false),
         )
         controller.onPostFling()
@@ -445,7 +444,7 @@ class HomeBoundarySwipeControllerTest {
         )
         controller.onPostScroll(0f, 14f, canScrollForward = false, canScrollBackward = false)
         assertEquals(
-            HomeSwipeTrigger(SwipeDirection.DOWN),
+            SwipeDirection.DOWN,
             controller.onPreFling(1600f, canScrollForward = false, canScrollBackward = false),
         )
     }
@@ -473,7 +472,7 @@ class HomeBoundarySwipeControllerTest {
         )
         controller.onPostScroll(0f, -60f, canScrollForward = false, canScrollBackward = false)
         assertEquals(
-            HomeSwipeTrigger(SwipeDirection.UP),
+            SwipeDirection.UP,
             controller.onPreFling(0f, canScrollForward = false, canScrollBackward = false),
         )
         // Second pre-fling or post-scroll in same gesture must not fire
@@ -489,50 +488,8 @@ class HomeBoundarySwipeControllerTest {
         )
         controller.onPostScroll(0f, 60f, canScrollForward = false, canScrollBackward = false)
         assertEquals(
-            HomeSwipeTrigger(SwipeDirection.DOWN),
+            SwipeDirection.DOWN,
             controller.onPreFling(0f, canScrollForward = false, canScrollBackward = false),
         )
     }
-    @Test
-    fun `long downward pull reports a long DOWN trigger while a short pull stays plain DOWN`() {
-        val controller = createController()
-        controller.onGestureStart(
-            isScrollInProgress = false,
-            canScrollForward = false,
-            canScrollBackward = false,
-        )
-        // Short pull: plain DOWN (notification shade)
-        controller.onPostScroll(0f, 100f, canScrollForward = false, canScrollBackward = false)
-        assertEquals(
-            HomeSwipeTrigger(SwipeDirection.DOWN, isLong = false),
-            controller.onPreFling(0f, canScrollForward = false, canScrollBackward = false),
-        )
-        controller.onPostFling()
-
-        // Long pull (>= longPullThresholdPx): long DOWN trigger (app list)
-        controller.onGestureStart(
-            isScrollInProgress = false,
-            canScrollForward = false,
-            canScrollBackward = false,
-        )
-        controller.onPostScroll(0f, 250f, canScrollForward = false, canScrollBackward = false)
-        assertEquals(
-            HomeSwipeTrigger(SwipeDirection.DOWN, isLong = true),
-            controller.onPreFling(0f, canScrollForward = false, canScrollBackward = false),
-        )
-        controller.onPostFling()
-
-        // Long upward pull stays a plain UP (search)
-        controller.onGestureStart(
-            isScrollInProgress = false,
-            canScrollForward = false,
-            canScrollBackward = false,
-        )
-        controller.onPostScroll(0f, -250f, canScrollForward = false, canScrollBackward = false)
-        assertEquals(
-            HomeSwipeTrigger(SwipeDirection.UP, isLong = false),
-            controller.onPreFling(0f, canScrollForward = false, canScrollBackward = false),
-        )
-    }
-
 }

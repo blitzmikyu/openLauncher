@@ -69,6 +69,7 @@ import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -169,6 +170,20 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LightWallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalInvertOutlineIcons
+
+
+/** Maps the finger past the swipe trigger down the screen onto [count] alphabet rail entries. */
+internal fun alphabetScrubIndexForY(
+    y: Float,
+    anchorY: Float,
+    screenHeightPx: Float,
+    count: Int,
+): Int {
+    if (count <= 1) return 0
+    val span = (screenHeightPx - anchorY).coerceAtLeast(1f)
+    val progress = ((y - anchorY) / span).coerceIn(0f, 1f)
+    return (progress * (count - 1)).roundToInt().coerceIn(0, count - 1)
+}
 
 @Composable
 fun HomeScreen(
@@ -578,25 +593,25 @@ fun HomeScreen(
     val scrollablePullThresholdPx = with(density) { 80.dp.toPx() }
     val flingVelocityThresholdPx = with(density) { 1500.dp.toPx() }
     val minFlickPullPx = with(density) { 12.dp.toPx() }
-    // Swiping up only triggers after a deliberate, long upward pull (quarter of the screen).
-    val longSwipeThresholdPx = with(density) {
-        (LocalConfiguration.current.screenHeightDp * 0.25f).dp.toPx()
-    }
     val homeSwipeController = remember(
         staticPullThresholdPx,
         scrollablePullThresholdPx,
         flingVelocityThresholdPx,
         minFlickPullPx,
-        longSwipeThresholdPx,
     ) {
         HomeBoundarySwipeController(
             staticPullThresholdPx = staticPullThresholdPx,
             scrollablePullThresholdPx = scrollablePullThresholdPx,
             flingVelocityThresholdPx = flingVelocityThresholdPx,
             minFlickPullPx = minFlickPullPx,
-            longPullThresholdPx = longSwipeThresholdPx,
         )
     }
+    val currentLongSwipeAction by rememberUpdatedState(HomeLongSwipeAction.fromId(homePrefs.swipeLongAction))
+    val scrubRailEntries by rememberUpdatedState(
+        appIndex.railEntries.filterNot { it == RailEntry.Favorites }
+    )
+    // True while a downward swipe that opened the app list keeps scrubbing the alphabet rail.
+    val alphabetScrubLock = remember { mutableStateOf(false) }
     LaunchedEffect(uiMode) {
         homeSwipeController.reset()
     }
@@ -637,19 +652,15 @@ fun HomeScreen(
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (currentUiMode is HomeUiMode.Home) {
-                    val trigger = homeSwipeController.onPreFling(
+                    val direction = homeSwipeController.onPreFling(
                         velocityY = available.y,
                         canScrollForward = homeListState.canScrollForward,
                         canScrollBackward = homeListState.canScrollBackward,
                     )
-                    if (trigger != null) {
-                        when (trigger.direction) {
+                    if (direction != null) {
+                        when (direction) {
                             SwipeDirection.UP -> viewModel.openSearch()
-                            SwipeDirection.DOWN -> if (trigger.isLong) {
-                                currentOnLongSwipe()
-                            } else {
-                                context.expandNotificationDrawer()
-                            }
+                            SwipeDirection.DOWN -> currentOnLongSwipe()
                         }
                         homeOverscroll?.applyToFling(Velocity(0f, available.y)) { Velocity.Zero }
                         return Velocity(0f, available.y)
@@ -712,25 +723,49 @@ fun HomeScreen(
                         awaitPointerEventScope {
                             while (true) {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                                event.changes.forEach { it.consume() }
+                                if (!alphabetScrubLock.value) {
+                                    event.changes.forEach { it.consume() }
+                                }
                             }
                         }
                     }
                 }
-                .pointerInput(swipeThresholdPx, longSwipeThresholdPx) {
+                .pointerInput(swipeThresholdPx) {
                     var totalDx = 0f
                     var totalDy = 0f
                     var triggered = false
                     var startedInCarousel = false
+                    var startY = 0f
+                    val screenHeightPx = size.height.toFloat()
+                    val shadeTopZonePx = 48.dp.toPx()
+                    var scrubAnchorY = 0f
+                    var scrubIndex = -1
+                    fun updateScrubTo(y: Float) {
+                        val entries = scrubRailEntries
+                        if (entries.isEmpty()) return
+                        val idx = alphabetScrubIndexForY(y, scrubAnchorY, screenHeightPx, entries.size)
+                        if (idx != scrubIndex) {
+                            scrubIndex = idx
+                            viewModel.updateScrubbing(entries[idx])
+                        }
+                    }
                     detectDragGestures(
                         onDragStart = { startOffset ->
                             totalDx = 0f
                             totalDy = 0f
                             triggered = false
+                            startY = startOffset.y
                             startedInCarousel = carouselBoundsHolder.rect != Rect.Zero &&
                                 carouselBoundsHolder.rect.contains(startOffset)
                         },
                         onDrag = { change, dragAmount ->
+                            // Finger still down after opening the app list: keep scrubbing
+                            // the alphabet rail as if it had been grabbed directly.
+                            if (alphabetScrubLock.value) {
+                                change.consume()
+                                updateScrubTo(change.position.y)
+                                return@detectDragGestures
+                            }
                             if (triggered || startedInCarousel || change.isConsumed || currentUiMode !is HomeUiMode.Home) {
                                 return@detectDragGestures
                             }
@@ -740,12 +775,28 @@ fun HomeScreen(
                             val absY = abs(totalDy)
                             if (absY >= absX) {
                                 if (totalDy > 0f) {
-                                    // A long downward pull opens the long-swipe action; a
-                                    // shorter one pulls the notification shade on release.
-                                    if (absY >= longSwipeThresholdPx) {
+                                    if (absY >= swipeThresholdPx) {
                                         triggered = true
                                         change.consume()
-                                        currentOnLongSwipe()
+                                        if (startY <= shadeTopZonePx) {
+                                            // Pulling from the very top still opens the notification shade.
+                                            context.expandNotificationDrawer()
+                                        } else when (currentLongSwipeAction) {
+                                            HomeLongSwipeAction.ALL_APPS -> {
+                                                val entries = scrubRailEntries
+                                                if (entries.isEmpty()) {
+                                                    viewModel.openAlphabetList()
+                                                } else {
+                                                    scrubAnchorY = change.position.y
+                                                    scrubIndex = 0
+                                                    homeSwipeController.reset()
+                                                    alphabetScrubLock.value = true
+                                                    viewModel.startScrubbing(entries[0])
+                                                }
+                                            }
+                                            HomeLongSwipeAction.SEARCH -> viewModel.openSearch()
+                                            HomeLongSwipeAction.NONE -> Unit
+                                        }
                                     }
                                 } else if (absY >= swipeThresholdPx) {
                                     triggered = true
@@ -764,11 +815,15 @@ fun HomeScreen(
                             }
                         },
                         onDragEnd = {
-                            if (!triggered && currentUiMode is HomeUiMode.Home &&
-                                totalDy > 0f && totalDy >= swipeThresholdPx &&
-                                totalDy >= abs(totalDx) && totalDy < longSwipeThresholdPx
-                            ) {
-                                context.expandNotificationDrawer()
+                            if (alphabetScrubLock.value) {
+                                alphabetScrubLock.value = false
+                                viewModel.endScrubbing()
+                            }
+                        },
+                        onDragCancel = {
+                            if (alphabetScrubLock.value) {
+                                alphabetScrubLock.value = false
+                                viewModel.endScrubbing()
                             }
                         },
                     )
