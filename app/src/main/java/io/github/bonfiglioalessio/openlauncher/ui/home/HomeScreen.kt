@@ -2013,6 +2013,8 @@ fun HomeScreen(
                     inlineNotificationsEnabled = homePrefs.inlineNotificationsAppList,
                     inlineNotificationActions = inlineNotificationActions,
                     nowMillis = nowMillis,
+                    wideSidePaddingDp = wideLayout.wideSidePaddingDp,
+                    iconSize = (32f * wideLayout.iconScale).dp,
                     onAppClick = { launchApp(it, false) },
                     onAppLongClick = { modals.modalApp = it },
                     onFolderClick = { modals.openFolderId = it },

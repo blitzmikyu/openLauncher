@@ -214,11 +214,16 @@ fun AlphabetOverlay(
     sidePaddingDp: Int = DEFAULT_LIST_SIDE_PADDING_DP,
     showIcons: Boolean = true,
     showLabels: Boolean = true,
+    /** Symmetric side padding that centers the app list on wide screens (like Home). */
+    wideSidePaddingDp: Int = 0,
+    /** Icon size for drawer rows, scaled on wide screens. */
+    iconSize: Dp = 32.dp,
 ) {
     val density = LocalDensity.current
     val containerSize = LocalWindowInfo.current.containerSize
     val screenHeightDp = with(density) { containerSize.height.toDp().value }
-    val fillRowWidth = shouldFillRowWidth(with(density) { containerSize.width.toDp() })
+    val fillRowWidth = wideSidePaddingDp > 0 ||
+        shouldFillRowWidth(with(density) { containerSize.width.toDp() })
     val isScrubbing = mode is HomeUiMode.AlphabetScrubbing
     val activeEntry = (mode as? HomeUiMode.AlphabetScrubbing)?.entry
 
@@ -360,6 +365,9 @@ fun AlphabetOverlay(
     val topPad = (screenHeightDp * 0.24f).dp
     val bottomPad = (screenHeightDp * 0.44f).dp
     val (startPad, endPad) = listInsets(leftHandMode, sidePaddingDp = sidePaddingDp)
+    val widePad = wideSidePaddingDp.dp
+    val listStartPad = maxOf(startPad, widePad)
+    val listEndPad = maxOf(endPad, widePad)
     val swipeBackThresholdPx = with(density) { 64.dp.toPx() }
 
     Box(
@@ -402,8 +410,8 @@ fun AlphabetOverlay(
             contentPadding = PaddingValues(
                 top = topPad,
                 bottom = bottomPad,
-                start = startPad,
-                end = endPad,
+                start = listStartPad,
+                end = listEndPad,
             ),
             modifier = Modifier
                 .fillMaxSize()
@@ -557,6 +565,7 @@ fun AlphabetOverlay(
                                     showIcon = showIcons,
                                     showLabel = showLabels,
                                     fillWidth = fillRowWidth,
+                                    iconSize = iconSize,
                                     onClick = { onAppClick(appItem) },
                                     onLongClick = { onAppLongClick(appItem) },
                                     onSwipeAction = { onAppLongClick(appItem) },
@@ -569,6 +578,7 @@ fun AlphabetOverlay(
                                     showIcon = showIcons,
                                     showLabel = showLabels,
                                     fillWidth = fillRowWidth,
+                                    iconSize = iconSize,
                                     onClick = { onAppClick(appItem) },
                                     onLongClick = { onAppLongClick(appItem) },
                                     onSwipeAction = { onAppLongClick(appItem) },
@@ -608,6 +618,7 @@ fun AlphabetOverlay(
                                 showIcon = showIcons,
                                 showLabel = showLabels,
                                 fillWidth = fillRowWidth,
+                                iconSize = iconSize,
                                 onClick = { onFolderClick(folder.id) },
                                 onLongClick = { onFolderLongClick(folder.id) },
                                 onSwipeAction = { onFolderLongClick(folder.id) },
