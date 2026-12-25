@@ -335,8 +335,16 @@ fun AlphabetOverlay(
         }
     }
 
-    val topPad = (screenHeightDp * 0.24f).dp
-    val bottomPad = (screenHeightDp * 0.44f).dp
+    val topPad = if (screenHeightDp < 600f) {
+        minOf(screenHeightDp * 0.24f, 96f).dp
+    } else {
+        (screenHeightDp * 0.24f).dp
+    }
+    val bottomPad = if (screenHeightDp < 600f) {
+        minOf(screenHeightDp * 0.44f, 180f).dp
+    } else {
+        (screenHeightDp * 0.44f).dp
+    }
     val (startPad, endPad) = listInsets(leftHandMode)
     val widePad = wideSidePaddingDp.dp
     val listStartPad = maxOf(startPad, widePad)

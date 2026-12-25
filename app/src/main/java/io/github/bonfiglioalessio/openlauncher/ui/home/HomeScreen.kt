@@ -9,6 +9,7 @@ import android.content.pm.LauncherApps
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -238,6 +239,18 @@ fun HomeScreen(
     val wideLayout = rememberWideLayoutInfo(
         twoColumnLayout = homePrefs.twoColumnLayout && !modals.sortFavoritesMode,
         allowHomeRotation = homePrefs.allowHomeRotation,
+    )
+    val animatedWideSidePad by animateDpAsState(
+        targetValue = wideLayout.wideSidePaddingDp.dp,
+        label = "wideSidePad",
+    )
+    val animatedWideIconScale by animateFloatAsState(
+        targetValue = wideLayout.iconScale,
+        label = "wideIconScale",
+    )
+    val animatedWideContentWidth by animateDpAsState(
+        targetValue = wideLayout.contentWidthDp.dp,
+        label = "wideContentWidth",
     )
     val sortFavorites = remember { mutableStateListOf<HomeEntry>() }
     var sortOriginalKeys by remember { mutableStateOf(emptyList<String>()) }
@@ -986,14 +999,13 @@ fun HomeScreen(
                 leftHandMode = railVisibility.activeSide == RailSide.LEFT,
                 railVisible = homePrefs.showAlphabetOnHome,
             )
-            val wideSidePad = wideLayout.wideSidePaddingDp.dp
-            val listStartPad = maxOf(startPad, wideSidePad)
-            val listEndPad = maxOf(endPad, wideSidePad)
+            val listStartPad = maxOf(startPad, animatedWideSidePad)
+            val listEndPad = maxOf(endPad, animatedWideSidePad)
             val containerSize = LocalWindowInfo.current.containerSize
             val containerHeightDp = with(density) { containerSize.height.toDp() }
             val fillRowWidth = wideLayout.twoColumnActive ||
                 shouldFillRowWidth(with(density) { containerSize.width.toDp() })
-            val homeIconSize = (32f * wideLayout.iconScale).dp
+            val homeIconSize = (32f * animatedWideIconScale).dp
             val safeTopInsets = if (homePrefs.hideStatusBar) {
                 WindowInsets.displayCutout
             } else {
@@ -1375,7 +1387,7 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .widthIn(max = wideLayout.contentWidthDp.dp)
+                        .widthIn(max = animatedWideContentWidth)
                         .fillMaxWidth()
                         .onSizeChanged { bottomDockHeightPx = if (hasBottomDock) it.height else 0 }
                         .navigationBarsPadding()

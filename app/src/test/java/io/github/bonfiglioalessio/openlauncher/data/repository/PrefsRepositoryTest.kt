@@ -562,4 +562,28 @@ class PrefsRepositoryTest {
             assertFalse(changed.allowHomeRotation)
             assertFalse(changed.twoColumnLayout)
         }
+
+    @Test
+    fun `large-screen defaults follow the device state for foldables`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("test_prefs_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            var unfolded = false
+            val repo = PrefsRepository(dataStore, largeScreenProvider = { unfolded })
+
+            val folded = repo.homePrefs.first()
+            assertFalse(folded.allowHomeRotation)
+            assertFalse(folded.twoColumnLayout)
+
+            unfolded = true
+            val open = repo.homePrefs.first()
+            assertTrue(open.allowHomeRotation)
+            assertTrue(open.twoColumnLayout)
+
+            repo.setTwoColumnLayout(false)
+            assertFalse(repo.homePrefs.first().twoColumnLayout)
+        }
 }
