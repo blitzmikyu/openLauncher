@@ -75,6 +75,8 @@ fun FolderPopupSheet(
     widgetMonochromeTheme: Boolean = true,
     widgetCornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO,
     isPopupStyle: Boolean = false,
+    /** Two-column app grid for wide-screen tablets. */
+    appsTwoColumn: Boolean = false,
 ) {
     var expandedAppKeys by remember(folder.id) { mutableStateOf(emptySet<String>()) }
     val hasWidget = resolvedWidget != null && widgetHostManager != null
@@ -233,44 +235,73 @@ fun FolderPopupSheet(
                 isPopupStyle -> 380.dp
                 else -> 420.dp
             }
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = maxAppsHeight),
-            ) {
-                items(
-                    items = folder.apps,
-                    key = { it.appKey },
-                ) { app ->
-                    val notifCount = if (showNotificationPreviews) {
-                        notificationPreviews[app.appKey]?.count ?: 0
-                    } else {
-                        0
+            val renderApp: @Composable (AppInfo) -> Unit = { app ->
+                val notifCount = if (showNotificationPreviews) {
+                    notificationPreviews[app.appKey]?.count ?: 0
+                } else {
+                    0
+                }
+                val subtitle = if (app.isWorkProfile) {
+                    stringResource(R.string.work_section_title)
+                } else {
+                    null
+                }
+                ExpandableAppRow(
+                    app = app,
+                    subtitle = subtitle,
+                    badgeCount = notifCount,
+                    notifications = inlineNotifications[app.appKey].orEmpty(),
+                    inlineEnabled = inlineEnabled,
+                    expanded = app.appKey in expandedAppKeys,
+                    onExpandedChange = { open ->
+                        expandedAppKeys = if (open) expandedAppKeys + app.appKey else expandedAppKeys - app.appKey
+                    },
+                    actions = inlineActions,
+                    nowMillis = nowMillis,
+                    iconSize = if (appsTwoColumn) 30.dp else 36.dp,
+                    onClick = {
+                        onDismiss()
+                        onAppClick(app)
+                    },
+                    onLongClick = { onAppLongClick(app) },
+                )
+            }
+            if (appsTwoColumn) {
+                val appRows = remember(folder.apps) { folder.apps.chunked(2) }
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = maxAppsHeight),
+                ) {
+                    items(
+                        items = appRows,
+                        key = { it.first().appKey },
+                    ) { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(modifier = Modifier.weight(1f)) { renderApp(pair[0]) }
+                            if (pair.size > 1) {
+                                Box(modifier = Modifier.weight(1f)) { renderApp(pair[1]) }
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
-                    val subtitle = if (app.isWorkProfile) {
-                        stringResource(R.string.work_section_title)
-                    } else {
-                        null
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = maxAppsHeight),
+                ) {
+                    items(
+                        items = folder.apps,
+                        key = { it.appKey },
+                    ) { app ->
+                        renderApp(app)
                     }
-                    ExpandableAppRow(
-                        app = app,
-                        subtitle = subtitle,
-                        badgeCount = notifCount,
-                        notifications = inlineNotifications[app.appKey].orEmpty(),
-                        inlineEnabled = inlineEnabled,
-                        expanded = app.appKey in expandedAppKeys,
-                        onExpandedChange = { open ->
-                            expandedAppKeys = if (open) expandedAppKeys + app.appKey else expandedAppKeys - app.appKey
-                        },
-                        actions = inlineActions,
-                        nowMillis = nowMillis,
-                        iconSize = 36.dp,
-                        onClick = {
-                            onDismiss()
-                            onAppClick(app)
-                        },
-                        onLongClick = { onAppLongClick(app) },
-                    )
                 }
             }
         }
