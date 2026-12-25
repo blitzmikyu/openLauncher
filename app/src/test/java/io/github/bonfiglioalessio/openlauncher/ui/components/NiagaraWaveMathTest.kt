@@ -370,7 +370,7 @@ class NiagaraWaveMathTest {
         assertFalse(preferredRightVisibleOnHome.leftScrubbing)
         assertFalse(preferredRightVisibleOnHome.rightScrubbing)
 
-        val preferredLeftVisibleOnHome = resolveDualRailVisibility(
+        val leftHandedStillShowsRightRailOnHome = resolveDualRailVisibility(
             leftHandMode = true,
             alphabetOnBothSides = true,
             showAlphabetOnHome = true,
@@ -378,10 +378,11 @@ class NiagaraWaveMathTest {
             isAlphabetBrowse = false,
             activeScrubSide = null,
         )
-        assertTrue(preferredLeftVisibleOnHome.leftVisible)
-        assertFalse(preferredLeftVisibleOnHome.rightVisible)
-        assertFalse(preferredLeftVisibleOnHome.leftScrubbing)
-        assertFalse(preferredLeftVisibleOnHome.rightScrubbing)
+        // Niagara model: dual-edge mode displays only the right-side alphabet.
+        assertFalse(leftHandedStillShowsRightRailOnHome.leftVisible)
+        assertTrue(leftHandedStillShowsRightRailOnHome.rightVisible)
+        assertFalse(leftHandedStillShowsRightRailOnHome.leftScrubbing)
+        assertFalse(leftHandedStillShowsRightRailOnHome.rightScrubbing)
 
         val scrubbingLeft = resolveDualRailVisibility(
             leftHandMode = false,
@@ -393,11 +394,11 @@ class NiagaraWaveMathTest {
         )
         assertEquals(
             DualRailVisibility(
-                leftVisible = true,
-                rightVisible = false,
-                leftScrubbing = true,
-                rightScrubbing = false,
-                activeSide = RailSide.LEFT,
+                leftVisible = false,
+                rightVisible = true,
+                leftScrubbing = false,
+                rightScrubbing = true,
+                activeSide = RailSide.RIGHT,
             ),
             scrubbingLeft,
         )
@@ -412,11 +413,11 @@ class NiagaraWaveMathTest {
         )
         assertEquals(
             DualRailVisibility(
-                leftVisible = true,
-                rightVisible = false,
+                leftVisible = false,
+                rightVisible = true,
                 leftScrubbing = false,
                 rightScrubbing = false,
-                activeSide = RailSide.LEFT,
+                activeSide = RailSide.RIGHT,
             ),
             browseAfterLeftScrub,
         )
@@ -429,8 +430,39 @@ class NiagaraWaveMathTest {
             isAlphabetBrowse = true,
             activeScrubSide = null,
         )
-        assertEquals(RailSide.LEFT, browseFallbackToPreferred.activeSide)
-        assertTrue(browseFallbackToPreferred.leftVisible)
-        assertFalse(browseFallbackToPreferred.rightVisible)
+        assertEquals(RailSide.RIGHT, browseFallbackToPreferred.activeSide)
+        assertFalse(browseFallbackToPreferred.leftVisible)
+        assertTrue(browseFallbackToPreferred.rightVisible)
+    }
+
+    @Test
+    fun `resolveDualRailVisibility legacy dual mode shows the active scrub side when rightSideOnly is off`() {
+        val scrubbingLeft = resolveDualRailVisibility(
+            leftHandMode = false,
+            alphabetOnBothSides = true,
+            showAlphabetOnHome = false,
+            isScrubbing = true,
+            isAlphabetBrowse = false,
+            activeScrubSide = RailSide.LEFT,
+            rightSideOnly = false,
+        )
+        assertTrue(scrubbingLeft.leftVisible)
+        assertFalse(scrubbingLeft.rightVisible)
+        assertTrue(scrubbingLeft.leftScrubbing)
+        assertFalse(scrubbingLeft.rightScrubbing)
+        assertEquals(RailSide.LEFT, scrubbingLeft.activeSide)
+
+        val browseAfterRightScrub = resolveDualRailVisibility(
+            leftHandMode = false,
+            alphabetOnBothSides = true,
+            showAlphabetOnHome = false,
+            isScrubbing = false,
+            isAlphabetBrowse = true,
+            activeScrubSide = RailSide.RIGHT,
+            rightSideOnly = false,
+        )
+        assertFalse(browseAfterRightScrub.leftVisible)
+        assertTrue(browseAfterRightScrub.rightVisible)
+        assertEquals(RailSide.RIGHT, browseAfterRightScrub.activeSide)
     }
 }

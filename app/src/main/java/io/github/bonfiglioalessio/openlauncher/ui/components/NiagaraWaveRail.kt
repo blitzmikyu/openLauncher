@@ -186,6 +186,16 @@ enum class RailSide {
     RIGHT,
 }
 
+/**
+ * Visual scrub state shared between the two rail instances in dual-edge mode so the visible
+ * right-side rail animates when the (hidden) left-side rail is scrubbed.
+ */
+class RailScrubVisualState {
+    val railTop = mutableFloatStateOf(Float.NaN)
+    val fingerY = mutableFloatStateOf(-10_000f)
+    val distFromEdge = mutableFloatStateOf(0f)
+}
+
 data class DualRailVisibility(
     val leftVisible: Boolean,
     val rightVisible: Boolean,
@@ -201,6 +211,7 @@ fun resolveDualRailVisibility(
     isScrubbing: Boolean,
     isAlphabetBrowse: Boolean,
     activeScrubSide: RailSide?,
+    rightSideOnly: Boolean = true,
 ): DualRailVisibility {
     val preferredSide = if (leftHandMode) RailSide.LEFT else RailSide.RIGHT
     if (!alphabetOnBothSides) {
@@ -215,27 +226,55 @@ fun resolveDualRailVisibility(
     }
 
     val activeSide = activeScrubSide ?: preferredSide
+    if (!rightSideOnly) {
+        // Legacy dual-edge mode: the visible rail follows whichever side is being scrubbed.
+        return when {
+            isScrubbing -> DualRailVisibility(
+                leftVisible = activeSide == RailSide.LEFT,
+                rightVisible = activeSide == RailSide.RIGHT,
+                leftScrubbing = activeSide == RailSide.LEFT,
+                rightScrubbing = activeSide == RailSide.RIGHT,
+                activeSide = activeSide,
+            )
+            isAlphabetBrowse -> DualRailVisibility(
+                leftVisible = activeSide == RailSide.LEFT,
+                rightVisible = activeSide == RailSide.RIGHT,
+                leftScrubbing = false,
+                rightScrubbing = false,
+                activeSide = activeSide,
+            )
+            else -> DualRailVisibility(
+                leftVisible = showAlphabetOnHome && leftHandMode,
+                rightVisible = showAlphabetOnHome && !leftHandMode,
+                leftScrubbing = false,
+                rightScrubbing = false,
+                activeSide = activeSide,
+            )
+        }
+    }
+
+    // Niagara model: the alphabet is always displayed on the right side, but both edges drive it.
     return when {
         isScrubbing -> DualRailVisibility(
-            leftVisible = activeSide == RailSide.LEFT,
-            rightVisible = activeSide == RailSide.RIGHT,
-            leftScrubbing = activeSide == RailSide.LEFT,
-            rightScrubbing = activeSide == RailSide.RIGHT,
-            activeSide = activeSide,
+            leftVisible = false,
+            rightVisible = true,
+            leftScrubbing = false,
+            rightScrubbing = true,
+            activeSide = RailSide.RIGHT,
         )
         isAlphabetBrowse -> DualRailVisibility(
-            leftVisible = activeSide == RailSide.LEFT,
-            rightVisible = activeSide == RailSide.RIGHT,
+            leftVisible = false,
+            rightVisible = true,
             leftScrubbing = false,
             rightScrubbing = false,
-            activeSide = activeSide,
+            activeSide = RailSide.RIGHT,
         )
         else -> DualRailVisibility(
-            leftVisible = showAlphabetOnHome && leftHandMode,
-            rightVisible = showAlphabetOnHome && !leftHandMode,
+            leftVisible = false,
+            rightVisible = showAlphabetOnHome,
             leftScrubbing = false,
             rightScrubbing = false,
-            activeSide = activeSide,
+            activeSide = RailSide.RIGHT,
         )
     }
 }
@@ -245,6 +284,7 @@ fun computeRailMetrics(
     screenHeightDp: Float,
     systemFontScale: Float,
     leftHandMode: Boolean,
+    edgeSizeDp: Float? = null,
 ): RailMetrics {
     val clampedFontScale = systemFontScale.coerceIn(0.85f, 1.35f)
     val heightScale = clampedFontScale.coerceAtLeast(1f)
@@ -260,7 +300,7 @@ fun computeRailMetrics(
     val letterLineHeightDp = (letterFontSizeDp + 1f).coerceAtMost(slotHeightDp.coerceAtLeast(letterFontSizeDp))
     val letterWidthDp = (letterFontSizeDp * 1.55f).coerceIn(22f, 28f)
 
-    val baseHitWidthDp = if (leftHandMode) 36f else 44f
+    val baseHitWidthDp = edgeSizeDp?.coerceIn(16f, 64f) ?: if (leftHandMode) 36f else 44f
     val hitWidthDp = maxOf(baseHitWidthDp, letterWidthDp + 14f)
 
     val bubbleScale = heightScale
@@ -312,6 +352,8 @@ fun NiagaraWaveRail(
     currentEntry: RailEntry? = activeEntry,
     exposeSemantics: Boolean = true,
     onAccessibilitySelect: (RailEntry) -> Unit = {},
+    scrubVisualState: RailScrubVisualState? = null,
+    edgeSizeDp: Int? = null,
 ) {
     val density = LocalDensity.current
     val view = LocalView.current
@@ -323,6 +365,7 @@ fun NiagaraWaveRail(
         screenHeightDp = screenHeightDp,
         systemFontScale = density.fontScale,
         leftHandMode = leftHandMode,
+        edgeSizeDp = edgeSizeDp?.toFloat(),
     )
 
     val baseWaveRadiusPx = with(density) { 140.dp.toPx() }
@@ -345,9 +388,12 @@ fun NiagaraWaveRail(
 
     var containerHeightPx by remember { mutableIntStateOf(0) }
     var railHeightPx by remember { mutableIntStateOf(0) }
-    val railTopState = remember { mutableFloatStateOf(Float.NaN) }
-    val fingerYState = remember { mutableFloatStateOf(-10_000f) }
-    val distFromEdgeState = remember { mutableFloatStateOf(0f) }
+    val fallbackRailTopState = remember { mutableFloatStateOf(Float.NaN) }
+    val fallbackFingerYState = remember { mutableFloatStateOf(-10_000f) }
+    val fallbackDistFromEdgeState = remember { mutableFloatStateOf(0f) }
+    val railTopState = scrubVisualState?.railTop ?: fallbackRailTopState
+    val fingerYState = scrubVisualState?.fingerY ?: fallbackFingerYState
+    val distFromEdgeState = scrubVisualState?.distFromEdge ?: fallbackDistFromEdgeState
 
     val currentIsVisible by rememberUpdatedState(isVisible)
     val currentAllowSystemBackGesture by rememberUpdatedState(allowSystemBackGesture)

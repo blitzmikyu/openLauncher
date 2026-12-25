@@ -62,7 +62,8 @@ class PrefsRepositoryTest {
             assertTrue(prefs.hideStatusBar)
             assertTrue(prefs.hideNavBar)
             assertFalse(prefs.leftHandMode)
-            assertFalse(prefs.alphabetOnBothSides)
+            // Niagara model: alphabet scrolling from both edges is the default.
+            assertTrue(prefs.alphabetOnBothSides)
             assertEquals(1f, prefs.textSizeScale, 0.001f)
             assertTrue(prefs.showMediaWidget)
             assertNull(prefs.iconPackPackage)
