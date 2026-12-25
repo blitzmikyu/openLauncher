@@ -319,11 +319,12 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 class PrefsRepository internal constructor(
     private val dataStore: DataStore<Preferences>,
     private val defaultLargeScreen: Boolean = false,
+    private val largeScreenProvider: () -> Boolean = { defaultLargeScreen },
 ) {
     @Inject
     constructor(@ApplicationContext context: Context) : this(
         dataStore = context.dataStore,
-        defaultLargeScreen = context.resources.configuration.smallestScreenWidthDp >= 600,
+        largeScreenProvider = { context.resources.configuration.smallestScreenWidthDp >= 600 },
     )
 
     companion object Keys {
@@ -510,8 +511,8 @@ class PrefsRepository internal constructor(
             alphabetOnBothSides = p[ALPHABET_ON_BOTH_SIDES] ?: false,
             alphabetRightSideOnly = p[ALPHABET_RIGHT_SIDE_ONLY] ?: true,
             alphabetEdgeSizeDp = (p[ALPHABET_EDGE_SIZE_DP] ?: 32).coerceIn(16, 64),
-            allowHomeRotation = p[ALLOW_HOME_ROTATION] ?: defaultLargeScreen,
-            twoColumnLayout = p[TWO_COLUMN_LAYOUT] ?: defaultLargeScreen,
+            allowHomeRotation = p[ALLOW_HOME_ROTATION] ?: largeScreenProvider(),
+            twoColumnLayout = p[TWO_COLUMN_LAYOUT] ?: largeScreenProvider(),
             textSizeScale = textScale,
             separateTextSizes = p[SEPARATE_TEXT_SIZES] ?: false,
             homeTextSizeSp = p[HOME_TEXT_SIZE_SP]?.let(::clampAreaTextSp) ?: areaTextSpForScale(textScale),
