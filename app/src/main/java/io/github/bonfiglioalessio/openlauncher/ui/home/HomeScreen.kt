@@ -902,20 +902,34 @@ fun HomeScreen(
                         },
                     )
                 }
-                .pointerInput(homePrefs.doubleTapToLock, modals.sortFavoritesMode) {
-                    if (homePrefs.doubleTapToLock && !modals.sortFavoritesMode) {
-                        detectTapGestures(
-                            onDoubleTap = { tapOffset ->
-                                if (currentUiMode is HomeUiMode.Home &&
-                                    (carouselBoundsHolder.rect == Rect.Zero || !carouselBoundsHolder.rect.contains(tapOffset))
-                                ) {
-                                    if (!ScreenLockAccessibilityService.lockScreen()) {
-                                        modals.showAccessibilityDisclosure = true
-                                    }
+                .pointerInput(
+                    homePrefs.doubleTapToLock,
+                    modals.sortFavoritesMode,
+                    homeEntries.isNotEmpty(),
+                ) {
+                    if (modals.sortFavoritesMode) return@pointerInput
+                    val hasEntries = homeEntries.isNotEmpty()
+                    detectTapGestures(
+                        onDoubleTap = { tapOffset ->
+                            if (homePrefs.doubleTapToLock &&
+                                currentUiMode is HomeUiMode.Home &&
+                                (carouselBoundsHolder.rect == Rect.Zero || !carouselBoundsHolder.rect.contains(tapOffset))
+                            ) {
+                                if (!ScreenLockAccessibilityService.lockScreen()) {
+                                    modals.showAccessibilityDisclosure = true
                                 }
-                            },
-                        )
-                    }
+                            }
+                        },
+                        onLongPress = { tapOffset ->
+                            if (hasEntries &&
+                                currentUiMode is HomeUiMode.Home &&
+                                (carouselBoundsHolder.rect == Rect.Zero || !carouselBoundsHolder.rect.contains(tapOffset))
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                modals.sortFavoritesMode = true
+                            }
+                        },
+                    )
                 },
         ) {
             val showBottomBar = bottomBarMode != BottomBarMode.NONE
@@ -1261,6 +1275,11 @@ fun HomeScreen(
                                     listIndex = sortListIndex,
                                     onRemove = {
                                         sortFavorites.removeAll { it.stableKey == entry.stableKey }
+                                    },
+                                    onRename = if (entry is HomeEntry.App) {
+                                        { modals.renameApp = (entry as HomeEntry.App).appInfo }
+                                    } else {
+                                        null
                                     },
                                 ) {
                                     rowContent()
@@ -1820,6 +1839,7 @@ private fun SortableFavoriteRow(
     dragDropState: DragDropListState,
     listIndex: Int,
     onRemove: () -> Unit,
+    onRename: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Row(
@@ -1830,6 +1850,20 @@ private fun SortableFavoriteRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.weight(1f)) { content() }
+        if (onRename != null) {
+            Icon(
+                painter = painterResource(R.drawable.ic_edit),
+                contentDescription = stringResource(R.string.rename_app),
+                tint = LocalOverlayText.current.text.copy(alpha = 0.86f),
+                modifier = Modifier
+                    .padding(start = 2.dp, end = 2.dp)
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(ButtonFill, CircleShape)
+                    .clickable { onRename() }
+                    .padding(7.dp),
+            )
+        }
         Icon(
             painter = painterResource(R.drawable.ic_drag_handle),
             contentDescription = stringResource(R.string.action_reorder),
