@@ -136,6 +136,7 @@ internal fun BoxScope.HomeModalsHost(
     inlineNotificationActions: InlineNotificationActions,
     nowMillis: Long,
     onLaunchApp: (AppInfo, Boolean) -> Unit,
+    onAppLabelRenamed: (AppInfo, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val widgetController = LocalWidgetActionController.current
@@ -202,7 +203,12 @@ internal fun BoxScope.HomeModalsHost(
             } else {
                 null
             },
-            onSortFavorites = if (!activeModalApp.isPrivateSpace && activeModalApp.appKey in favoriteKeys) {
+            onSortFavorites = if (
+                !activeModalApp.isPrivateSpace &&
+                activeModalApp.appKey in favoriteKeys &&
+                uiMode is HomeUiMode.Home &&
+                modals.openFolderId == null
+            ) {
                 { modals.sortFavoritesMode = true }
             } else {
                 null
@@ -389,7 +395,10 @@ internal fun BoxScope.HomeModalsHost(
     if (activeRenameApp != null) {
         RenameAppSheet(
             app = activeRenameApp,
-            onSave = { label -> viewModel.setCustomAppLabel(activeRenameApp, label) },
+            onSave = { label ->
+                viewModel.setCustomAppLabel(activeRenameApp, label)
+                onAppLabelRenamed(activeRenameApp, label)
+            },
             onDismiss = { modals.renameApp = null },
         )
     }

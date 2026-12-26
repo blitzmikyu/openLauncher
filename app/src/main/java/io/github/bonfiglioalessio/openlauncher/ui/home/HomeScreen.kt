@@ -87,6 +87,8 @@ import androidx.compose.ui.zIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeFolderName
+import io.github.bonfiglioalessio.openlauncher.data.model.sanitizeCustomAppLabel
+import io.github.bonfiglioalessio.openlauncher.data.model.withCustomLabel
 import io.github.bonfiglioalessio.openlauncher.ui.components.ButtonFill
 import io.github.bonfiglioalessio.openlauncher.ui.components.DragDropListState
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
@@ -331,6 +333,10 @@ fun HomeScreen(
         val tempId = nextSortFolderId
         nextSortFolderId = tempId - 1L
         val normalizedName = normalizeFolderName(name, folderFallbackName)
+        val addedKeys = cleanApps.mapTo(HashSet()) { it.appKey }
+        val movedEntries = sortFavorites.filter { entry ->
+            entry is HomeEntry.App && entry.appInfo.appKey in addedKeys
+        }
         pendingSortFolders.add(
             PendingSortFolder(
                 tempId = tempId,
@@ -338,9 +344,9 @@ fun HomeScreen(
                 apps = cleanApps,
                 placement = placement,
                 customIcon = customIcon,
+                restoredEntries = movedEntries,
             )
         )
-        val addedKeys = cleanApps.mapTo(HashSet()) { it.appKey }
         sortFavorites.removeAll { entry ->
             entry is HomeEntry.App && entry.appInfo.appKey in addedKeys
         }
@@ -355,6 +361,27 @@ fun HomeScreen(
             )
         )
         showNewFolderSheet = false
+    }
+    fun removeSortEntry(entry: HomeEntry) {
+        val index = sortFavorites.indexOfFirst { it.stableKey == entry.stableKey }
+        if (index < 0) return
+        sortFavorites.removeAt(index)
+        if (entry !is HomeEntry.Folder || entry.id >= 0L) return
+        val pendingIndex = pendingSortFolders.indexOfFirst { it.tempId == entry.id }
+        if (pendingIndex < 0) return
+        val pending = pendingSortFolders.removeAt(pendingIndex)
+        val seenKeys = sortFavorites.mapTo(HashSet()) { it.stableKey }
+        val restored = pending.restoredEntries.filter { seenKeys.add(it.stableKey) }
+        sortFavorites.addAll(index.coerceAtMost(sortFavorites.size), restored)
+    }
+    fun applyRenamedAppLabel(app: AppInfo, rawLabel: String) {
+        val index = sortFavorites.indexOfFirst { it is HomeEntry.App && it.appInfo.appKey == app.appKey }
+        if (index < 0) return
+        val current = sortFavorites[index] as HomeEntry.App
+        val clean = sanitizeCustomAppLabel(rawLabel)
+        val resolved = clean.takeIf { it.isNotEmpty() && it != current.appInfo.systemLabel }
+            ?: current.appInfo.systemLabel
+        sortFavorites[index] = current.copy(appInfo = current.appInfo.withCustomLabel(resolved))
     }
     BackHandler(modals.sortFavoritesMode) { modals.sortFavoritesMode = false }
     var activeIconPackKey by remember { mutableStateOf(AppIconCache.activeIconPackPackage()) }
@@ -1273,9 +1300,7 @@ fun HomeScreen(
                                 SortableFavoriteRow(
                                     dragDropState = favoritesSortDragState,
                                     listIndex = sortListIndex,
-                                    onRemove = {
-                                        sortFavorites.removeAll { it.stableKey == entry.stableKey }
-                                    },
+                                    onRemove = { removeSortEntry(entry) },
                                     onRename = if (entry is HomeEntry.App) {
                                         { modals.renameApp = (entry as HomeEntry.App).appInfo }
                                     } else {
@@ -1791,6 +1816,7 @@ fun HomeScreen(
             inlineNotificationActions = inlineNotificationActions,
             nowMillis = nowMillis,
             onLaunchApp = launchApp,
+            onAppLabelRenamed = { app, label -> applyRenamedAppLabel(app, label) },
         )
         }
     }
@@ -1897,6 +1923,7 @@ private data class PendingSortFolder(
     val apps: List<FolderApp>,
     val placement: FolderPlacement,
     val customIcon: String?,
+    val restoredEntries: List<HomeEntry>,
 )
 
 @Composable
