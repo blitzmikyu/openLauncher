@@ -1352,7 +1352,7 @@ fun HomeScreen(
                     edgeSizeDp = homePrefs.alphabetEdgeSizeDp,
                     scrubVisualState = if (shareScrubVisuals) dualScrubVisualState else null,
                     ownsRestingAnimation = !shareScrubVisuals || railVisibility.activeSide == RailSide.LEFT,
-                    partnerRailVisible = railVisibility.leftVisible || railVisibility.rightVisible,
+                    partnerRailVisible = shareScrubVisuals && (railVisibility.leftVisible || railVisibility.rightVisible),
                     modifier = Modifier.align(Alignment.CenterStart),
                 )
                 NiagaraWaveRail(
@@ -1385,7 +1385,7 @@ fun HomeScreen(
                     edgeSizeDp = homePrefs.alphabetEdgeSizeDp,
                     scrubVisualState = if (shareScrubVisuals) dualScrubVisualState else null,
                     ownsRestingAnimation = !shareScrubVisuals || railVisibility.activeSide == RailSide.RIGHT,
-                    partnerRailVisible = railVisibility.leftVisible || railVisibility.rightVisible,
+                    partnerRailVisible = shareScrubVisuals && (railVisibility.leftVisible || railVisibility.rightVisible),
                     modifier = Modifier.align(Alignment.CenterEnd),
                 )
             }

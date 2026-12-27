@@ -73,9 +73,8 @@ data class HomePrefs(
     val hideStatusBar: Boolean = true,
     val hideNavBar: Boolean = true,
     val leftHandMode: Boolean = false,
-    // Niagara model: alphabet scrub works from both edges by default (dual rails).
     val alphabetOnBothSides: Boolean = false,
-    /** In dual-edge mode only the right-side alphabet is displayed (Niagara model). */
+    /** In dual-edge mode, keep the visible alphabet rail on the preferred side (respects left-hand mode). */
     val alphabetRightSideOnly: Boolean = true,
     /** Width (dp) of the edge strip that starts alphabet scrubbing and the rail hit width. */
     val alphabetEdgeSizeDp: Int = 32,
