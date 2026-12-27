@@ -19,6 +19,8 @@ internal data class WideLayoutInfo(
     val railScale: Float,
     val wideSidePaddingDp: Int,
     val showsWideSettings: Boolean,
+    /** Short landscape/wide viewports where vertical chrome should stay tight. */
+    val compactHeight: Boolean,
 )
 
 internal const val LARGE_SCREEN_SW_DP = 600
@@ -29,6 +31,7 @@ internal const val WIDE_SIDE_MARGIN_DP = 32
 internal const val ICON_SCALE_MIN_HEIGHT_DP = 780f
 internal const val ICON_SCALE_MAX = 1.3f
 internal const val MIN_WIDE_CONTENT_WIDTH_DP = 360
+internal const val COMPACT_HEIGHT_MAX_DP = 700
 
 internal fun computeWideLayout(
     widthDp: Int,
@@ -69,6 +72,7 @@ internal fun computeWideLayout(
         railScale = if (wide) maxOf(1.3f, iconScale) else 1f,
         wideSidePaddingDp = sidePad,
         showsWideSettings = isLarge || widthDp >= LARGE_SCREEN_SW_DP,
+        compactHeight = wide && heightDp <= COMPACT_HEIGHT_MAX_DP,
     )
 }
 

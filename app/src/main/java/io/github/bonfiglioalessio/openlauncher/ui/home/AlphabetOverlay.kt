@@ -362,12 +362,12 @@ fun AlphabetOverlay(
         }
     }
 
-    val topPad = if (screenHeightDp < 600f) {
+    val topPad = if (screenHeightDp <= 640f) {
         minOf(screenHeightDp * 0.24f, 96f).dp
     } else {
         (screenHeightDp * 0.24f).dp
     }
-    val bottomPad = if (screenHeightDp < 600f) {
+    val bottomPad = if (screenHeightDp <= 640f) {
         minOf(screenHeightDp * 0.44f, 180f).dp
     } else {
         (screenHeightDp * 0.44f).dp

@@ -150,4 +150,13 @@ class WideLayoutTest {
         assertEquals(395, info.contentWidthDp)
         assertEquals(1f, info.iconScale)
     }
+
+    @Test
+    fun `short tablet landscape sets compact height`() {
+        val landscape = computeWideLayout(1280, 600, 800, allowHomeRotation = true, twoColumnLayout = true)
+        assertTrue(landscape.isLargeScreen)
+        assertTrue(landscape.compactHeight)
+        val portrait = computeWideLayout(800, 1280, 800, allowHomeRotation = true, twoColumnLayout = true)
+        assertFalse(portrait.compactHeight)
+    }
 }

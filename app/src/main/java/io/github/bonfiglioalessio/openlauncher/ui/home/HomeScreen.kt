@@ -538,6 +538,7 @@ fun HomeScreen(
         carouselHeight = carouselHeight,
         hasUpcomingCard = hasUpcomingCard,
         hasTodoCard = hasTodoCard,
+        compactHeight = wideLayout.compactHeight,
     )
     val showChipsBar = homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()
     val quickChipsPlacement = homePrefs.resolvedQuickChipsPlacement
@@ -1782,9 +1783,14 @@ fun HomeScreen(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 18.dp)
+                        .padding(
+                            horizontal = 24.dp,
+                            vertical = if (wideLayout.compactHeight) 10.dp else 18.dp,
+                        )
                         .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(
+                        if (wideLayout.compactHeight) 8.dp else 10.dp,
+                    ),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1896,8 +1902,10 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .onSizeChanged { bottomDockHeightPx = if (hasBottomDock) it.height else 0 }
                         .navigationBarsPadding()
-                        .padding(vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(vertical = if (wideLayout.compactHeight) 10.dp else 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(
+                        if (wideLayout.compactHeight) 8.dp else 12.dp,
+                    ),
                 ) {
                     if (showQuickButton) {
                         val tapAction = homePrefs.resolvedQuickButtonTap
@@ -2370,6 +2378,7 @@ internal fun computeHomeTopSpacerFraction(
     carouselHeight: WidgetCarouselHeight,
     hasUpcomingCard: Boolean,
     hasTodoCard: Boolean,
+    compactHeight: Boolean = false,
 ): Float {
     val baseFraction = when {
         hasCarouselWidgets -> when (carouselHeight) {
@@ -2381,24 +2390,29 @@ internal fun computeHomeTopSpacerFraction(
         hasUpcomingCard || hasTodoCard -> 0.19f
         else -> 0.24f
     }
-    if (!showClock) {
-        return when {
+    val fraction = if (!showClock) {
+        when {
             hasCarouselWidgets -> 0.06f
             hasUpcomingCard || hasTodoCard -> 0.10f
             else -> 0.14f
         }
-    }
-    val clamped = clockPositionPercent.coerceIn(MIN_CLOCK_POSITION_PERCENT, MAX_CLOCK_POSITION_PERCENT)
-    val minFraction = 0.04f
-    val maxFraction = (baseFraction + 0.16f).coerceAtMost(0.40f)
-    return if (clamped <= DEFAULT_CLOCK_POSITION_PERCENT) {
-        val t = clamped / DEFAULT_CLOCK_POSITION_PERCENT.toFloat()
-        minFraction + (baseFraction - minFraction) * t
     } else {
-        val t = (clamped - DEFAULT_CLOCK_POSITION_PERCENT) /
-            (MAX_CLOCK_POSITION_PERCENT - DEFAULT_CLOCK_POSITION_PERCENT).toFloat()
-        baseFraction + (maxFraction - baseFraction) * t
+        val clamped = clockPositionPercent.coerceIn(
+            MIN_CLOCK_POSITION_PERCENT,
+            MAX_CLOCK_POSITION_PERCENT,
+        )
+        val minFraction = 0.04f
+        val maxFraction = (baseFraction + 0.16f).coerceAtMost(0.40f)
+        if (clamped <= DEFAULT_CLOCK_POSITION_PERCENT) {
+            val t = clamped / DEFAULT_CLOCK_POSITION_PERCENT.toFloat()
+            minFraction + (baseFraction - minFraction) * t
+        } else {
+            val t = (clamped - DEFAULT_CLOCK_POSITION_PERCENT) /
+                (MAX_CLOCK_POSITION_PERCENT - DEFAULT_CLOCK_POSITION_PERCENT).toFloat()
+            baseFraction + (maxFraction - baseFraction) * t
+        }
     }
+    return if (compactHeight) (fraction * 0.75f).coerceAtLeast(0.04f) else fraction
 }
 
 @Composable
