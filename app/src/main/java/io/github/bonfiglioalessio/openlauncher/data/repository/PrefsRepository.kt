@@ -120,6 +120,8 @@ data class HomePrefs(
     val allowHomeRotation: Boolean = false,
     /** Split Home favorites into two columns on wide screens; defaults to on for large screens. */
     val twoColumnLayout: Boolean = false,
+    /** Shifts Home's horizontal side padding inward (positive) or outward (negative) on wide screens, in dp. */
+    val homeSidePaddingOffsetDp: Int = 0,
     val textSizeScale: Float = 1f,
     /** When true, Home and the drawer use [homeTextSizeSp] and [drawerTextSizeSp] instead of [textSizeScale]. */
     val separateTextSizes: Boolean = false,
@@ -328,6 +330,9 @@ class PrefsRepository internal constructor(
     )
 
     companion object Keys {
+        const val HOME_SIDE_PADDING_OFFSET_MIN_DP = -120
+        const val HOME_SIDE_PADDING_OFFSET_MAX_DP = 120
+
         val HIDE_STATUS_BAR = booleanPreferencesKey("hide_status_bar")
         val HIDE_NAV_BAR = booleanPreferencesKey("hide_nav_bar")
         val LEFT_HAND_MODE = booleanPreferencesKey("left_hand_mode")
@@ -336,6 +341,7 @@ class PrefsRepository internal constructor(
         val ALPHABET_EDGE_SIZE_DP = intPreferencesKey("alphabet_edge_size_dp")
         val ALLOW_HOME_ROTATION = booleanPreferencesKey("allow_home_rotation")
         val TWO_COLUMN_LAYOUT = booleanPreferencesKey("two_column_layout")
+        val HOME_SIDE_PADDING_OFFSET_DP = intPreferencesKey("home_side_padding_offset_dp")
         val TEXT_SIZE_SCALE = intPreferencesKey("text_size_scale")
         val SEPARATE_TEXT_SIZES = booleanPreferencesKey("separate_text_sizes")
         /** App-name size on Home, in sp; unset follows [TEXT_SIZE_SCALE]. */
@@ -513,6 +519,10 @@ class PrefsRepository internal constructor(
             alphabetEdgeSizeDp = (p[ALPHABET_EDGE_SIZE_DP] ?: 32).coerceIn(16, 64),
             allowHomeRotation = p[ALLOW_HOME_ROTATION] ?: largeScreenProvider(),
             twoColumnLayout = p[TWO_COLUMN_LAYOUT] ?: largeScreenProvider(),
+            homeSidePaddingOffsetDp = (p[HOME_SIDE_PADDING_OFFSET_DP] ?: 0).coerceIn(
+                HOME_SIDE_PADDING_OFFSET_MIN_DP,
+                HOME_SIDE_PADDING_OFFSET_MAX_DP,
+            ),
             textSizeScale = textScale,
             separateTextSizes = p[SEPARATE_TEXT_SIZES] ?: false,
             homeTextSizeSp = p[HOME_TEXT_SIZE_SP]?.let(::clampAreaTextSp) ?: areaTextSpForScale(textScale),
@@ -650,6 +660,15 @@ class PrefsRepository internal constructor(
 
     suspend fun setTwoColumnLayout(enabled: Boolean) {
         dataStore.edit { it[TWO_COLUMN_LAYOUT] = enabled }
+    }
+
+    suspend fun setHomeSidePaddingOffset(dp: Int) {
+        dataStore.edit {
+            it[HOME_SIDE_PADDING_OFFSET_DP] = dp.coerceIn(
+                HOME_SIDE_PADDING_OFFSET_MIN_DP,
+                HOME_SIDE_PADDING_OFFSET_MAX_DP,
+            )
+        }
     }
 
     suspend fun setTextSizeScale(scalePercent: Int) {

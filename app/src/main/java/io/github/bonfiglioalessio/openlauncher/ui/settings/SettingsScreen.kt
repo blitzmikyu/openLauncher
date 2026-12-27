@@ -851,6 +851,9 @@ fun SettingsScreen(
                                 onTwoColumnLayoutChange = { enabled ->
                                     scope.launch { prefsRepository.setTwoColumnLayout(enabled) }
                                 },
+                                onHomeSidePaddingChangeFinished = { dp ->
+                                    scope.launch { prefsRepository.setHomeSidePaddingOffset(dp) }
+                                },
                             )
                         }
 

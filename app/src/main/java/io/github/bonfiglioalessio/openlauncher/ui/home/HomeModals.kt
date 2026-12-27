@@ -361,6 +361,7 @@ internal fun BoxScope.HomeModalsHost(
     val wideLayout = rememberWideLayoutInfo(
         twoColumnLayout = homePrefs.twoColumnLayout && !modals.sortFavoritesMode,
         allowHomeRotation = homePrefs.allowHomeRotation,
+        sidePaddingOffsetDp = homePrefs.homeSidePaddingOffsetDp,
     )
     val folderPopupBody: @Composable (HomeEntry.Folder) -> Unit = { shownFolder ->
         val folderOpenedFromHome = uiMode is HomeUiMode.Home

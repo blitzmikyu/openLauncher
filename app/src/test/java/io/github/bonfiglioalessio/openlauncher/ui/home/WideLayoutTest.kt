@@ -91,6 +91,59 @@ class WideLayoutTest {
     }
 
     @Test
+    fun `positive side padding offset narrows the Home column`() {
+        val info = computeWideLayout(
+            widthDp = 876,
+            heightDp = 1400,
+            smallestWidthDp = 876,
+            allowHomeRotation = true,
+            twoColumnLayout = true,
+            sidePaddingOffsetDp = 40,
+        )
+        assertEquals(118, info.wideSidePaddingDp)
+        assertEquals(876 - 2 * 118, info.contentWidthDp)
+    }
+
+    @Test
+    fun `negative side padding offset widens Home without going past the screen edge`() {
+        val wider = computeWideLayout(
+            widthDp = 876,
+            heightDp = 1400,
+            smallestWidthDp = 876,
+            allowHomeRotation = true,
+            twoColumnLayout = true,
+            sidePaddingOffsetDp = -40,
+        )
+        assertEquals(38, wider.wideSidePaddingDp)
+        assertEquals(800, wider.contentWidthDp)
+
+        val edgeToEdge = computeWideLayout(
+            widthDp = 876,
+            heightDp = 1400,
+            smallestWidthDp = 876,
+            allowHomeRotation = true,
+            twoColumnLayout = true,
+            sidePaddingOffsetDp = -500,
+        )
+        assertEquals(0, edgeToEdge.wideSidePaddingDp)
+        assertEquals(876, edgeToEdge.contentWidthDp)
+    }
+
+    @Test
+    fun `side padding offset is ignored on phones`() {
+        val info = computeWideLayout(
+            widthDp = 395,
+            heightDp = 880,
+            smallestWidthDp = 395,
+            allowHomeRotation = false,
+            twoColumnLayout = false,
+            sidePaddingOffsetDp = 80,
+        )
+        assertEquals(0, info.wideSidePaddingDp)
+        assertEquals(395, info.contentWidthDp)
+    }
+
+    @Test
     fun `open two-column pref on a narrow portrait phone falls back to single column`() {
         val info = computeWideLayout(395, 880, 395, allowHomeRotation = true, twoColumnLayout = true)
         assertFalse(info.twoColumnActive)

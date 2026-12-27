@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
@@ -1070,12 +1071,16 @@ internal fun NavigationAndSearchSettingsContent(
     showWideSettings: Boolean,
     onAllowHomeRotationChange: (Boolean) -> Unit,
     onTwoColumnLayoutChange: (Boolean) -> Unit,
+    onHomeSidePaddingChangeFinished: (Int) -> Unit,
 ) {
     var alphabetPosSlider by remember(homePrefs.alphabetRailPositionPercent) {
         mutableFloatStateOf(homePrefs.alphabetRailPositionPercent.toFloat())
     }
     var alphabetEdgeSizeSlider by remember(homePrefs.alphabetEdgeSizeDp) {
         mutableFloatStateOf(homePrefs.alphabetEdgeSizeDp.toFloat())
+    }
+    var homeSidePadSlider by remember(homePrefs.homeSidePaddingOffsetDp) {
+        mutableFloatStateOf(homePrefs.homeSidePaddingOffsetDp.toFloat())
     }
 
     SectionHeader(stringResource(R.string.settings_subsection_search))
@@ -1268,6 +1273,18 @@ internal fun NavigationAndSearchSettingsContent(
             subtitle = stringResource(R.string.settings_two_column_desc),
             checked = homePrefs.twoColumnLayout,
             onCheckedChange = onTwoColumnLayoutChange,
+        )
+        val homeSidePadDp = homeSidePadSlider.roundToInt()
+        SettingsSliderRow(
+            title = stringResource(R.string.settings_home_side_padding),
+            valueLabel = if (homeSidePadDp > 0) "+$homeSidePadDp dp" else "$homeSidePadDp dp",
+            subtitle = stringResource(R.string.settings_home_side_padding_desc),
+            value = homeSidePadSlider,
+            onValueChange = { homeSidePadSlider = it },
+            onValueChangeFinished = { onHomeSidePaddingChangeFinished(homeSidePadSlider.roundToInt()) },
+            valueRange = PrefsRepository.HOME_SIDE_PADDING_OFFSET_MIN_DP.toFloat()..
+                PrefsRepository.HOME_SIDE_PADDING_OFFSET_MAX_DP.toFloat(),
+            steps = 29,
         )
     }
 }

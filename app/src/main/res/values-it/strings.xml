@@ -738,4 +738,6 @@
     <string name="settings_allow_rotation_desc">Ruota la Home quando il dispositivo gira; attiva per impostazione predefinita sui tablet</string>
     <string name="settings_two_column">Layout a due colonne</string>
     <string name="settings_two_column_desc">Divide i preferiti della Home in due colonne sugli schermi larghi</string>
+    <string name="settings_home_side_padding">Spaziatura laterale della Home</string>
+    <string name="settings_home_side_padding_desc">Sposta la Home verso l\'interno o verso l\'esterno sugli schermi larghi</string>
 </resources>

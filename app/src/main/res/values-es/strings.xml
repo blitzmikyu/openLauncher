@@ -738,4 +738,6 @@
     <string name="settings_allow_rotation_desc">Gira Inicio al girar el dispositivo; activado de forma predeterminada en tabletas</string>
     <string name="settings_two_column">Diseño de dos columnas</string>
     <string name="settings_two_column_desc">Divide los favoritos de Inicio en dos columnas en pantallas anchas</string>
+    <string name="settings_home_side_padding">Relleno lateral de Inicio</string>
+    <string name="settings_home_side_padding_desc">Desplaza Inicio hacia dentro o hacia fuera en pantallas anchas</string>
 </resources>

@@ -260,6 +260,7 @@ fun HomeScreen(
     val wideLayout = rememberWideLayoutInfo(
         twoColumnLayout = homePrefs.twoColumnLayout && !modals.sortFavoritesMode,
         allowHomeRotation = homePrefs.allowHomeRotation,
+        sidePaddingOffsetDp = homePrefs.homeSidePaddingOffsetDp,
     )
     val animatedWideSidePad by animateDpAsState(
         targetValue = wideLayout.wideSidePaddingDp.dp,

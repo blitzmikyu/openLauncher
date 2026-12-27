@@ -925,4 +925,32 @@ class PrefsRepositoryTest {
             repo.setTwoColumnLayout(false)
             assertFalse(repo.homePrefs.first().twoColumnLayout)
         }
+
+    @Test
+    fun `home side padding offset defaults to zero and clamps to its range`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("test_prefs_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            val repo = PrefsRepository(dataStore)
+
+            assertEquals(0, repo.homePrefs.first().homeSidePaddingOffsetDp)
+
+            repo.setHomeSidePaddingOffset(24)
+            assertEquals(24, repo.homePrefs.first().homeSidePaddingOffsetDp)
+
+            repo.setHomeSidePaddingOffset(500)
+            assertEquals(
+                PrefsRepository.HOME_SIDE_PADDING_OFFSET_MAX_DP,
+                repo.homePrefs.first().homeSidePaddingOffsetDp,
+            )
+
+            repo.setHomeSidePaddingOffset(-500)
+            assertEquals(
+                PrefsRepository.HOME_SIDE_PADDING_OFFSET_MIN_DP,
+                repo.homePrefs.first().homeSidePaddingOffsetDp,
+            )
+        }
 }
