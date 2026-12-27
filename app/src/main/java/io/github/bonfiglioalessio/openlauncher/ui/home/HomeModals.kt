@@ -396,8 +396,11 @@ internal fun BoxScope.HomeModalsHost(
         RenameAppSheet(
             app = activeRenameApp,
             onSave = { label ->
-                viewModel.setCustomAppLabel(activeRenameApp, label)
-                onAppLabelRenamed(activeRenameApp, label)
+                if (modals.sortFavoritesMode) {
+                    onAppLabelRenamed(activeRenameApp, label)
+                } else {
+                    viewModel.setCustomAppLabel(activeRenameApp, label)
+                }
             },
             onDismiss = { modals.renameApp = null },
         )
