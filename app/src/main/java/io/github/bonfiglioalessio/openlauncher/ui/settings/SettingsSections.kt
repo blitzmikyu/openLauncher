@@ -75,6 +75,9 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.MAX_LIST_SIDE_PADDING_DP
 import io.github.bonfiglioalessio.openlauncher.ui.home.MIN_LIST_SIDE_PADDING_DP
+import io.github.bonfiglioalessio.openlauncher.ui.home.resolveAllowHomeRotation
+import io.github.bonfiglioalessio.openlauncher.ui.home.resolveTwoColumnLayout
+import io.github.bonfiglioalessio.openlauncher.ui.home.rotationLockIsEnforced
 import io.github.bonfiglioalessio.openlauncher.ui.home.widgetHeightLabelRes
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
@@ -1259,19 +1262,31 @@ internal fun NavigationAndSearchSettingsContent(
         valueRange = 16f..64f,
         steps = 23,
     )
-    if (showWideSettings) {
-        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-        SectionHeader(stringResource(R.string.settings_subsection_wide))
+    val configuration = LocalConfiguration.current
+    val allowHomeRotationChecked = resolveAllowHomeRotation(
+        homePrefs.allowHomeRotation,
+        configuration.smallestScreenWidthDp,
+    )
+    val twoColumnChecked = resolveTwoColumnLayout(
+        homePrefs.twoColumnLayout,
+        configuration.smallestScreenWidthDp,
+    )
+    val rotationToggleAvailable = rotationLockIsEnforced(configuration.smallestScreenWidthDp)
+    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+    SectionHeader(stringResource(R.string.settings_subsection_wide))
+    if (rotationToggleAvailable) {
         SettingsToggle(
             title = stringResource(R.string.settings_allow_rotation),
             subtitle = stringResource(R.string.settings_allow_rotation_desc),
-            checked = homePrefs.allowHomeRotation,
+            checked = allowHomeRotationChecked,
             onCheckedChange = onAllowHomeRotationChange,
         )
+    }
+    if (showWideSettings) {
         SettingsToggle(
             title = stringResource(R.string.settings_two_column),
             subtitle = stringResource(R.string.settings_two_column_desc),
-            checked = homePrefs.twoColumnLayout,
+            checked = twoColumnChecked,
             onCheckedChange = onTwoColumnLayoutChange,
         )
         val homeSidePadDp = homeSidePadSlider.roundToInt()

@@ -284,6 +284,7 @@ fun FolderPopupSheet(
             }
             if (appsTwoColumn) {
                 val appRows = remember(folder.apps) { folder.apps.chunked(2) }
+                val shortcutRows = remember(folder.shortcuts) { folder.shortcuts.chunked(2) }
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -306,9 +307,21 @@ fun FolderPopupSheet(
                         }
                     }
                     items(
-                        items = folder.shortcuts,
-                        key = { it.stableKey },
-                    ) { shortcut -> renderShortcut(shortcut) }
+                        items = shortcutRows,
+                        key = { it.first().stableKey },
+                    ) { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(modifier = Modifier.weight(1f)) { renderShortcut(pair[0]) }
+                            if (pair.size > 1) {
+                                Box(modifier = Modifier.weight(1f)) { renderShortcut(pair[1]) }
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
                 }
             } else {
                 LazyColumn(
@@ -324,8 +337,6 @@ fun FolderPopupSheet(
                         items = folder.shortcuts,
                         key = { it.stableKey },
                     ) { shortcut -> renderShortcut(shortcut) }
-                }
-            }
                 }
             }
         }

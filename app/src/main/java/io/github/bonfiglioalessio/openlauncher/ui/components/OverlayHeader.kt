@@ -43,9 +43,6 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 
-/** Side padding of every full-screen overlay, so the back arrow and title never shift between them. */
-val OverlayHorizontalPadding = 20.dp
-
 private val ActionShape = RoundedCornerShape(10.dp)
 
 /**

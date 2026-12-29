@@ -1,9 +1,14 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import kotlin.math.min
 
@@ -32,6 +37,43 @@ internal const val ICON_SCALE_MIN_HEIGHT_DP = 780f
 internal const val ICON_SCALE_MAX = 1.3f
 internal const val MIN_WIDE_CONTENT_WIDTH_DP = 360
 internal const val COMPACT_HEIGHT_MAX_DP = 700
+internal const val ANDROID_16_SDK = 36
+
+/** Resolves an unset preference to the current large-screen default. */
+internal fun resolveAllowHomeRotation(pref: Boolean?, smallestScreenWidthDp: Int): Boolean =
+    pref ?: (smallestScreenWidthDp >= LARGE_SCREEN_SW_DP)
+
+internal fun resolveTwoColumnLayout(pref: Boolean?, smallestScreenWidthDp: Int): Boolean =
+    pref ?: (smallestScreenWidthDp >= LARGE_SCREEN_SW_DP)
+
+/**
+ * Android 16+ ignores `requestedOrientation` locks on large displays (sw >= 600dp),
+ * so an explicit portrait lock cannot be enforced there.
+ */
+internal fun rotationLockIsEnforced(
+    smallestScreenWidthDp: Int,
+    sdkInt: Int = Build.VERSION.SDK_INT,
+): Boolean = sdkInt < ANDROID_16_SDK || smallestScreenWidthDp < LARGE_SCREEN_SW_DP
+
+/**
+ * Horizontal padding shared by full-screen overlays. Uses the current window container
+ * width so padding stays centered across folds, resizes and multi-window changes.
+ */
+@Composable
+internal fun rememberOverlayHorizontalPadding(
+    maxContentWidthDp: Int = 560,
+    minPaddingDp: Int = 20,
+): Dp {
+    val windowInfo = LocalWindowInfo.current
+    val density = LocalDensity.current
+    val configuration = LocalConfiguration.current
+    val widthDp = if (windowInfo.containerSize.width > 0) {
+        with(density) { windowInfo.containerSize.width.toDp() }
+    } else {
+        configuration.screenWidthDp.dp
+    }
+    return maxOf(minPaddingDp.dp, (widthDp - maxContentWidthDp.dp) / 2)
+}
 
 internal fun computeWideLayout(
     widthDp: Int,
@@ -78,25 +120,27 @@ internal fun computeWideLayout(
 
 @Composable
 internal fun rememberWideLayoutInfo(
-    twoColumnLayout: Boolean,
-    allowHomeRotation: Boolean,
+    twoColumnLayout: Boolean?,
+    allowHomeRotation: Boolean?,
     sidePaddingOffsetDp: Int = 0,
 ): WideLayoutInfo {
     val config = LocalConfiguration.current
+    val resolvedTwoColumn = resolveTwoColumnLayout(twoColumnLayout, config.smallestScreenWidthDp)
+    val resolvedAllowRotation = resolveAllowHomeRotation(allowHomeRotation, config.smallestScreenWidthDp)
     return remember(
         config.screenWidthDp,
         config.screenHeightDp,
         config.smallestScreenWidthDp,
-        twoColumnLayout,
-        allowHomeRotation,
+        resolvedTwoColumn,
+        resolvedAllowRotation,
         sidePaddingOffsetDp,
     ) {
         computeWideLayout(
             widthDp = config.screenWidthDp,
             heightDp = config.screenHeightDp,
             smallestWidthDp = config.smallestScreenWidthDp,
-            allowHomeRotation = allowHomeRotation,
-            twoColumnLayout = twoColumnLayout,
+            allowHomeRotation = resolvedAllowRotation,
+            twoColumnLayout = resolvedTwoColumn,
             sidePaddingOffsetDp = sidePaddingOffsetDp,
         )
     }

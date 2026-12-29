@@ -359,7 +359,7 @@ internal fun BoxScope.HomeModalsHost(
     val isPopupFolderStyle = homePrefs.resolvedFolderOpenStyle == FolderOpenStyle.POPUP
     val shortcutUnavailableText = stringResource(R.string.shortcut_unavailable)
     val wideLayout = rememberWideLayoutInfo(
-        twoColumnLayout = homePrefs.twoColumnLayout && !modals.sortFavoritesMode,
+        twoColumnLayout = if (modals.sortFavoritesMode) false else homePrefs.twoColumnLayout,
         allowHomeRotation = homePrefs.allowHomeRotation,
         sidePaddingOffsetDp = homePrefs.homeSidePaddingOffsetDp,
     )

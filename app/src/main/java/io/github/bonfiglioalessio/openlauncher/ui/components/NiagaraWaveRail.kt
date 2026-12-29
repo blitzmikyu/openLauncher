@@ -296,7 +296,7 @@ fun computeRailMetrics(
     val heightScale = clampedFontScale.coerceAtLeast(1f)
     val maxHeightFraction = (0.56f + (heightScale - 1f) * 0.52f).coerceIn(0.56f, 0.74f)
     val maxRailHeightDp = (screenHeightDp * maxHeightFraction).coerceAtLeast(140f)
-    val desiredRowHeightDp = 19f * heightScale
+    val desiredRowHeightDp = 19f * heightScale * scale
     val railHeightDp = (entryCount.coerceAtLeast(0) * desiredRowHeightDp).coerceIn(140f, maxRailHeightDp)
     val slotHeightDp = if (entryCount > 0) railHeightDp / entryCount else desiredRowHeightDp
 

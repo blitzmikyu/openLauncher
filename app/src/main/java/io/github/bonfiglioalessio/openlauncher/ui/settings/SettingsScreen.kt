@@ -843,7 +843,7 @@ fun SettingsScreen(
                                     scope.launch { prefsRepository.setAlphabetRailPositionPercent(percent) }
                                 },
                                 showWideSettings = LocalConfiguration.current.let {
-                                    it.smallestScreenWidthDp >= 600 || it.screenWidthDp >= 600
+                                    it.smallestScreenWidthDp >= 600 || it.screenWidthDp > 600
                                 },
                                 onAllowHomeRotationChange = { enabled ->
                                     scope.launch { prefsRepository.setAllowHomeRotation(enabled) }

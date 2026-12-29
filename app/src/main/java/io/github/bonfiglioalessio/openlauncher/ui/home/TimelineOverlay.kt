@@ -73,7 +73,6 @@ import io.github.bonfiglioalessio.openlauncher.data.calendar.buildDayTimelineIte
 import io.github.bonfiglioalessio.openlauncher.data.calendar.computeMarkedDaysInMonth
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeader
-import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHorizontalPadding
 import io.github.bonfiglioalessio.openlauncher.ui.components.overlayTopFade
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
@@ -182,19 +181,14 @@ fun TimelineOverlay(
         buildDayTimelineItems(todoTasks, calendarEvents, selectedDayStartMillis)
     }
 
-    val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-    val horizontalPad = if (screenWidthDp > 560) {
-        maxOf(24, (screenWidthDp - 560) / 2)
-    } else {
-        24
-    }
+    val horizontalPad = rememberOverlayHorizontalPadding()
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.68f))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
             .navigationBarsPadding()
-            .padding(horizontal = OverlayHorizontalPadding),
+            .padding(horizontal = horizontalPad),
     ) {
         OverlayHeader(
             title = stringResource(R.string.timeline_title),

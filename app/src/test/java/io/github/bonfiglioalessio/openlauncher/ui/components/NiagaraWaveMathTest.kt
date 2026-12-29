@@ -545,4 +545,23 @@ class NiagaraWaveMathTest {
         assertEquals(1.3f * base.hitWidthDp, scaled.hitWidthDp, 0.01f)
         assertEquals(1.3f * base.letterFontSizeDp, scaled.letterFontSizeDp, 0.01f)
     }
+
+    @Test
+    fun `engagement scale grows row height and letters on a full tall alphabet rail`() {
+        val base = computeRailMetrics(
+            entryCount = 26,
+            screenHeightDp = 1400f,
+            systemFontScale = 1f,
+            leftHandMode = false,
+        )
+        val scaled = computeRailMetrics(
+            entryCount = 26,
+            screenHeightDp = 1400f,
+            systemFontScale = 1f,
+            leftHandMode = false,
+            engagementScale = 1.3f,
+        )
+        assertEquals(1.3f * base.railHeightDp, scaled.railHeightDp, 0.01f)
+        assertTrue(scaled.letterFontSizeDp > base.letterFontSizeDp)
+    }
 }

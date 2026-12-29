@@ -159,4 +159,21 @@ class WideLayoutTest {
         val portrait = computeWideLayout(800, 1280, 800, allowHomeRotation = true, twoColumnLayout = true)
         assertFalse(portrait.compactHeight)
     }
+
+    @Test
+    fun `unset wide prefs follow foldable large-screen state`() {
+        assertFalse(resolveAllowHomeRotation(null, 395))
+        assertTrue(resolveAllowHomeRotation(null, 800))
+        assertFalse(resolveAllowHomeRotation(false, 800))
+        assertFalse(resolveTwoColumnLayout(null, 395))
+        assertTrue(resolveTwoColumnLayout(null, 800))
+        assertTrue(resolveTwoColumnLayout(true, 395))
+    }
+
+    @Test
+    fun `android 16 ignores rotation locks only on large displays`() {
+        assertFalse(rotationLockIsEnforced(800, sdkInt = 36))
+        assertTrue(rotationLockIsEnforced(395, sdkInt = 36))
+        assertTrue(rotationLockIsEnforced(800, sdkInt = 35))
+    }
 }

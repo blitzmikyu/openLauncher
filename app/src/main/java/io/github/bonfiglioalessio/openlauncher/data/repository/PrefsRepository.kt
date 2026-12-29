@@ -104,6 +104,8 @@ data class RootUiPrefs(
     val wallpaperNightDimEndMinutes: Int = DEFAULT_WALLPAPER_NIGHT_DIM_END_MINUTES,
     val homeWidgetCount: Int = 0,
     val overlayWidgetCount: Int = 0,
+    /** Explicit rotation pref; null follows the large-screen default. */
+    val allowHomeRotation: Boolean? = null,
 )
 
 @Immutable
@@ -116,10 +118,10 @@ data class HomePrefs(
     val alphabetRightSideOnly: Boolean = true,
     /** Width (dp) of the edge strip that starts alphabet scrubbing and the rail hit width. */
     val alphabetEdgeSizeDp: Int = 32,
-    /** Rotate Home when the device turns; defaults to on for large screens. */
-    val allowHomeRotation: Boolean = false,
-    /** Split Home favorites into two columns on wide screens; defaults to on for large screens. */
-    val twoColumnLayout: Boolean = false,
+    /** Rotate Home when the device turns; null follows the large-screen default. */
+    val allowHomeRotation: Boolean? = null,
+    /** Split Home favorites into two columns on wide screens; null follows the large-screen default. */
+    val twoColumnLayout: Boolean? = null,
     /** Shifts Home's horizontal side padding inward (positive) or outward (negative) on wide screens, in dp. */
     val homeSidePaddingOffsetDp: Int = 0,
     val textSizeScale: Float = 1f,
@@ -320,13 +322,10 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 @Singleton
 class PrefsRepository internal constructor(
     private val dataStore: DataStore<Preferences>,
-    private val defaultLargeScreen: Boolean = false,
-    private val largeScreenProvider: () -> Boolean = { defaultLargeScreen },
 ) {
     @Inject
     constructor(@ApplicationContext context: Context) : this(
         dataStore = context.dataStore,
-        largeScreenProvider = { context.resources.configuration.smallestScreenWidthDp >= 600 },
     )
 
     companion object Keys {
@@ -498,6 +497,7 @@ class PrefsRepository internal constructor(
             ),
             homeWidgetCount = parseStoredHomeWidgets(prefs[HOME_WIDGETS_RAW]).size,
             overlayWidgetCount = parseStoredOverlayWidgets(prefs[OVERLAY_WIDGETS_RAW]).size,
+            allowHomeRotation = prefs[ALLOW_HOME_ROTATION],
         )
     }.distinctUntilChanged()
 
@@ -517,8 +517,8 @@ class PrefsRepository internal constructor(
             alphabetOnBothSides = p[ALPHABET_ON_BOTH_SIDES] ?: false,
             alphabetRightSideOnly = p[ALPHABET_RIGHT_SIDE_ONLY] ?: true,
             alphabetEdgeSizeDp = (p[ALPHABET_EDGE_SIZE_DP] ?: 32).coerceIn(16, 64),
-            allowHomeRotation = p[ALLOW_HOME_ROTATION] ?: largeScreenProvider(),
-            twoColumnLayout = p[TWO_COLUMN_LAYOUT] ?: largeScreenProvider(),
+            allowHomeRotation = p[ALLOW_HOME_ROTATION],
+            twoColumnLayout = p[TWO_COLUMN_LAYOUT],
             homeSidePaddingOffsetDp = (p[HOME_SIDE_PADDING_OFFSET_DP] ?: 0).coerceIn(
                 HOME_SIDE_PADDING_OFFSET_MIN_DP,
                 HOME_SIDE_PADDING_OFFSET_MAX_DP,

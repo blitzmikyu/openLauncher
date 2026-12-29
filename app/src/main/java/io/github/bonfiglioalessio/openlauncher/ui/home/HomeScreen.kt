@@ -258,17 +258,13 @@ fun HomeScreen(
     val haptic = LocalHapticFeedback.current
     val modals = rememberHomeModalState()
     val wideLayout = rememberWideLayoutInfo(
-        twoColumnLayout = homePrefs.twoColumnLayout && !modals.sortFavoritesMode,
+        twoColumnLayout = if (modals.sortFavoritesMode) false else homePrefs.twoColumnLayout,
         allowHomeRotation = homePrefs.allowHomeRotation,
         sidePaddingOffsetDp = homePrefs.homeSidePaddingOffsetDp,
     )
     val animatedWideSidePad by animateDpAsState(
         targetValue = wideLayout.wideSidePaddingDp.dp,
         label = "wideSidePad",
-    )
-    val animatedWideIconScale by animateFloatAsState(
-        targetValue = wideLayout.iconScale,
-        label = "wideIconScale",
     )
     val animatedWideContentWidth by animateDpAsState(
         targetValue = wideLayout.contentWidthDp.dp,
@@ -773,12 +769,13 @@ fun HomeScreen(
         homePrefs.quickButtonTapAction,
         homePrefs.assistantSearchEngine,
         homePrefs.assistantAppKey,
+        wideLayout.iconScale,
     ) {
         if (!prefsLoaded || !iconPackSynced || syncedIconPackPref != homePrefs.iconPackPackage) {
             return@LaunchedEffect
         }
         if (homeEntries.isEmpty() && appIndex.flatRows.isEmpty()) return@LaunchedEffect
-        val sizePx = with(density) { 32.dp.roundToPx() }
+        val sizePx = with(density) { (32f * wideLayout.iconScale).dp.roundToPx() }
         val densityDpi = resources.displayMetrics.densityDpi
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         val packageManager = context.packageManager
@@ -1414,7 +1411,7 @@ fun HomeScreen(
             val containerHeightDp = with(density) { containerSize.height.toDp() }
             val fillRowWidth = wideLayout.twoColumnActive ||
                 shouldFillRowWidth(with(density) { containerSize.width.toDp() })
-            val homeIconSize = (32f * animatedWideIconScale).dp
+            val homeIconSize = (32f * wideLayout.iconScale).dp
             val safeTopInsets = if (homePrefs.hideStatusBar) {
                 WindowInsets.displayCutout
             } else {
@@ -1782,12 +1779,13 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .widthIn(max = animatedWideContentWidth)
+                        .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(
                             horizontal = 24.dp,
                             vertical = if (wideLayout.compactHeight) 10.dp else 18.dp,
-                        )
-                        .fillMaxWidth(),
+                        ),
                     verticalArrangement = Arrangement.spacedBy(
                         if (wideLayout.compactHeight) 8.dp else 10.dp,
                     ),
@@ -1890,7 +1888,7 @@ fun HomeScreen(
                         .padding(top = topChipsOffsetDp)
                         .onSizeChanged { topChipsHeightPx = if (showChipsAtTop) it.height else 0 },
                 ) {
-                    renderQuickChipsRow(PaddingValues(start = defaultStartPad, end = defaultEndPad))
+                    renderQuickChipsRow(PaddingValues(start = listStartPad, end = listEndPad))
                 }
             }
 

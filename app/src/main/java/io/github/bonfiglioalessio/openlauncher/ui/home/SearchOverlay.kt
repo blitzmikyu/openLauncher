@@ -322,12 +322,7 @@ fun SearchOverlay(
         )
     }
 
-    val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-    val horizontalPad = if (screenWidthDp > 480) {
-        maxOf(20, (screenWidthDp - 480) / 2)
-    } else {
-        20
-    }
+    val horizontalPad = rememberOverlayHorizontalPadding(maxContentWidthDp = 480)
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -355,7 +350,7 @@ fun SearchOverlay(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = horizontalPad.dp),
+                .padding(horizontal = horizontalPad),
         ) {
             Spacer(modifier = Modifier.height(12.dp))
 

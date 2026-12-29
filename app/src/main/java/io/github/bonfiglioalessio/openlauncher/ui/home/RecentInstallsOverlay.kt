@@ -37,7 +37,6 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeader
 import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeaderTextAction
-import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHorizontalPadding
 import io.github.bonfiglioalessio.openlauncher.ui.components.overlayTopFade
 import io.github.bonfiglioalessio.openlauncher.ui.components.shouldFillRowWidth
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
@@ -59,19 +58,14 @@ fun RecentInstallsOverlay(
     val density = LocalDensity.current
     val fillRowWidth = shouldFillRowWidth(with(density) { LocalWindowInfo.current.containerSize.width.toDp() })
 
-    val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-    val horizontalPad = if (screenWidthDp > 560) {
-        maxOf(24, (screenWidthDp - 560) / 2)
-    } else {
-        24
-    }
+    val horizontalPad = rememberOverlayHorizontalPadding()
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.58f))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
             .navigationBarsPadding()
-            .padding(horizontal = OverlayHorizontalPadding),
+            .padding(horizontal = horizontalPad),
     ) {
         OverlayHeader(
             title = stringResource(R.string.recent_installs),

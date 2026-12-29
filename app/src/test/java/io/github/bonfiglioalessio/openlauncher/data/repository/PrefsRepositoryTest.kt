@@ -890,40 +890,37 @@ class PrefsRepositoryTest {
                 scope = backgroundScope,
                 produceFile = { file },
             )
-            val repo = PrefsRepository(dataStore, defaultLargeScreen = true)
+            val repo = PrefsRepository(dataStore)
             val defaults = repo.homePrefs.first()
-            assertTrue(defaults.allowHomeRotation)
-            assertTrue(defaults.twoColumnLayout)
+            assertNull(defaults.allowHomeRotation)
+            assertNull(defaults.twoColumnLayout)
 
             repo.setAllowHomeRotation(false)
             repo.setTwoColumnLayout(false)
             val changed = repo.homePrefs.first()
-            assertFalse(changed.allowHomeRotation)
-            assertFalse(changed.twoColumnLayout)
+            assertEquals(false, changed.allowHomeRotation)
+            assertEquals(false, changed.twoColumnLayout)
         }
 
     @Test
-    fun `large-screen defaults follow the device state for foldables`() =
+    fun `unset wide defaults stay unset while explicit choices persist and root exposes rotation`() =
         runTest(UnconfinedTestDispatcher()) {
             val file = tempFolder.newFile("test_prefs_${System.nanoTime()}.preferences_pb")
             val dataStore = PreferenceDataStoreFactory.create(
                 scope = backgroundScope,
                 produceFile = { file },
             )
-            var unfolded = false
-            val repo = PrefsRepository(dataStore, largeScreenProvider = { unfolded })
+            val repo = PrefsRepository(dataStore)
 
-            val folded = repo.homePrefs.first()
-            assertFalse(folded.allowHomeRotation)
-            assertFalse(folded.twoColumnLayout)
-
-            unfolded = true
-            val open = repo.homePrefs.first()
-            assertTrue(open.allowHomeRotation)
-            assertTrue(open.twoColumnLayout)
+            val defaults = repo.homePrefs.first()
+            assertNull(defaults.allowHomeRotation)
+            assertNull(defaults.twoColumnLayout)
+            assertNull(repo.rootUiPrefs.first().allowHomeRotation)
 
             repo.setTwoColumnLayout(false)
-            assertFalse(repo.homePrefs.first().twoColumnLayout)
+            assertEquals(false, repo.homePrefs.first().twoColumnLayout)
+            repo.setAllowHomeRotation(true)
+            assertEquals(true, repo.rootUiPrefs.first().allowHomeRotation)
         }
 
     @Test

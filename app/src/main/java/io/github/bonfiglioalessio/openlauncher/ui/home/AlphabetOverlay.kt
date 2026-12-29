@@ -603,6 +603,7 @@ fun AlphabetOverlay(
                             }
                             HomeShortcutRow(
                                 entry = entry,
+                                iconSize = iconSize,
                                 showIcon = showIcons,
                                 showLabel = showLabels,
                                 fillWidth = fillRowWidth,
