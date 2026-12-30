@@ -99,6 +99,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.rememberDragDropLis
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import java.text.Collator
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -210,6 +211,21 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LightWallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalInvertOutlineIcons
+
+/**
+ * Niagara-style edge scrub: the finger's absolute Y position along the screen edge selects the
+ * rail entry directly (top of screen = first entry, bottom = last), so the list follows the
+ * thumb while dragging down either edge of the home screen.
+ */
+internal fun edgeScrubIndexForY(
+    y: Float,
+    screenHeightPx: Float,
+    count: Int,
+): Int {
+    if (count <= 1 || screenHeightPx <= 0f) return 0
+    val progress = (y / screenHeightPx).coerceIn(0f, 1f)
+    return (progress * (count - 1)).roundToInt().coerceIn(0, count - 1)
+}
 
 @Composable
 fun HomeScreen(
@@ -1037,6 +1053,9 @@ fun HomeScreen(
     )
 
     val currentUiMode by rememberUpdatedState(uiMode)
+    val scrubRailEntries by rememberUpdatedState(
+        appIndex.railEntries.filterNot { it == RailEntry.Favorites }
+    )
     val webSearchEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine)
     val runGestureAction: (QuickButtonAction) -> Unit = { action ->
         when (action) {
@@ -1271,6 +1290,51 @@ fun HomeScreen(
                             }
                         },
                     )
+                }
+                // Niagara model: dragging down along either screen edge scrubs the alphabetical
+                // app list directly (finger Y picks the rail entry). Handled in the Initial pass
+                // so the home list never scrolls/consumes first.
+                .pointerInput(homePrefs.alphabetEdgeSizeDp, modals.sortFavoritesMode) {
+                    if (modals.sortFavoritesMode) return@pointerInput
+                    val edgeZonePx = homePrefs.alphabetEdgeSizeDp.dp.toPx()
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        val screenWidthPx = size.width.toFloat()
+                        val screenHeightPx = size.height.toFloat()
+                        val inEdge = down.position.x <= edgeZonePx || down.position.x >= screenWidthPx - edgeZonePx
+                        if (!inEdge) return@awaitEachGesture
+                        var started = false
+                        var lastIndex = -1
+                        var aborted = false
+                        while (!aborted) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            val entries = scrubRailEntries
+                            if (entries.isEmpty()) break
+                            if (!started) {
+                                val dx = abs(change.position.x - down.position.x)
+                                val dy = change.position.y - down.position.y
+                                if (dy > 0f && abs(dy) >= dx && abs(dy) >= viewConfiguration.touchSlop) {
+                                    started = true
+                                    lastIndex = edgeScrubIndexForY(change.position.y, screenHeightPx, entries.size)
+                                    change.consume()
+                                    homeSwipeController.reset()
+                                    viewModel.startScrubbing(entries[lastIndex])
+                                } else if (change.isConsumed) {
+                                    aborted = true
+                                }
+                            } else {
+                                change.consume()
+                                val idx = edgeScrubIndexForY(change.position.y, screenHeightPx, entries.size)
+                                if (idx != lastIndex) {
+                                    lastIndex = idx
+                                    viewModel.updateScrubbing(entries[idx])
+                                }
+                            }
+                        }
+                        if (started) viewModel.endScrubbing()
+                    }
                 }
                 .pointerInput(
                     homePrefs.doubleTapToLock,

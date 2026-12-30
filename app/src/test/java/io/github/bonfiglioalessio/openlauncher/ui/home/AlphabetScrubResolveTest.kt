@@ -7,6 +7,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.buildAppIndex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -183,5 +184,28 @@ class AlphabetScrubResolveTest {
 
         assertEquals(RailEntry.Private, resolvedHeader)
         assertEquals(RailEntry.Private, resolvedApp)
+    }
+
+    @Test
+    fun `edgeScrubIndexForY maps finger Y across the full screen height onto rail entries`() {
+        val count = 11
+        assertEquals(0, edgeScrubIndexForY(0f, 2000f, count))
+        assertEquals(5, edgeScrubIndexForY(1000f, 2000f, count))
+        assertEquals(10, edgeScrubIndexForY(2000f, 2000f, count))
+        assertEquals(0, edgeScrubIndexForY(-50f, 2000f, count))
+        assertEquals(10, edgeScrubIndexForY(2500f, 2000f, count))
+    }
+
+    @Test
+    fun `edgeScrubIndexForY is monotonic with finger position and tolerates degenerate counts`() {
+        var previous = -1
+        for (i in 0..100) {
+            val idx = edgeScrubIndexForY(i * 20f, 2000f, 21)
+            assertTrue(idx >= previous)
+            previous = idx
+        }
+        assertEquals(0, edgeScrubIndexForY(500f, 0f, 5))
+        assertEquals(0, edgeScrubIndexForY(500f, 2000f, 1))
+        assertEquals(0, edgeScrubIndexForY(500f, 2000f, 0))
     }
 }
