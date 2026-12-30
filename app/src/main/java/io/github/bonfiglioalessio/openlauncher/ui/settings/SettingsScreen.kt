@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bonfiglioalessio.openlauncher.LocalWidgetActionController
 import io.github.bonfiglioalessio.openlauncher.MainActivity
 import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.StandbyPreviewActivity
 import io.github.bonfiglioalessio.openlauncher.data.backup.BackupReadResult
 import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackup
 import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
@@ -103,6 +104,7 @@ import io.github.bonfiglioalessio.openlauncher.util.importCustomAppFont
 import io.github.bonfiglioalessio.openlauncher.util.importCustomFont
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
 import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
+import io.github.bonfiglioalessio.openlauncher.util.openDreamSettings
 import io.github.bonfiglioalessio.openlauncher.util.openLockScreenSettings
 import io.github.bonfiglioalessio.openlauncher.util.openNotificationSettings
 import io.github.bonfiglioalessio.openlauncher.util.openWallpaperPicker
@@ -116,6 +118,7 @@ import java.time.LocalDate
 enum class SettingsInitialSection {
     HUB,
     WEATHER,
+    STANDBY,
 }
 
 private enum class NightDimTimeTarget {
@@ -127,6 +130,7 @@ private enum class SettingsDestination(val depth: Int) {
     HUB(0),
     APPEARANCE(1),
     CLOCK(2),
+    STANDBY(2),
     HOME(1),
     NAVIGATION_AND_SEARCH(1),
     SYSTEM_AND_BACKUP(1),
@@ -163,12 +167,27 @@ fun SettingsScreen(
 
     val directToCategory = initialSection != SettingsInitialSection.HUB
     var selectedCategory by rememberSaveable(initialSection) {
-        mutableStateOf(if (initialSection == SettingsInitialSection.WEATHER) SettingsCategory.HOME else null)
+        mutableStateOf(
+            when (initialSection) {
+                SettingsInitialSection.WEATHER -> SettingsCategory.HOME
+                SettingsInitialSection.STANDBY -> SettingsCategory.APPEARANCE
+                SettingsInitialSection.HUB -> null
+            },
+        )
     }
     var showClockScreen by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = showClockScreen || (selectedCategory != null && !directToCategory)) {
+    var showStandbyScreen by rememberSaveable(initialSection) {
+        mutableStateOf(initialSection == SettingsInitialSection.STANDBY)
+    }
+    BackHandler(
+        enabled = showClockScreen ||
+            (showStandbyScreen && !directToCategory) ||
+            (selectedCategory != null && !directToCategory),
+    ) {
         if (showClockScreen) {
             showClockScreen = false
+        } else if (showStandbyScreen && !directToCategory) {
+            showStandbyScreen = false
         } else {
             selectedCategory = null
         }
@@ -193,6 +212,7 @@ fun SettingsScreen(
     var showIconPackDialog by remember { mutableStateOf(false) }
     var showClockFontDialog by remember { mutableStateOf(false) }
     var showSystemMetricsSheet by remember { mutableStateOf(false) }
+    var showStandbyMetricsSheet by remember { mutableStateOf(false) }
     var showAppFontDialog by remember { mutableStateOf(false) }
     var showNotificationBadgeStyleDialog by remember { mutableStateOf(false) }
     var showInlineNotificationsDialog by remember { mutableStateOf(false) }
@@ -529,6 +549,7 @@ fun SettingsScreen(
         ) {
             val currentDestination = when {
                 showClockScreen -> SettingsDestination.CLOCK
+                showStandbyScreen -> SettingsDestination.STANDBY
                 selectedCategory == SettingsCategory.APPEARANCE -> SettingsDestination.APPEARANCE
                 selectedCategory == SettingsCategory.HOME -> SettingsDestination.HOME
                 selectedCategory == SettingsCategory.NAVIGATION_AND_SEARCH -> SettingsDestination.NAVIGATION_AND_SEARCH
@@ -540,12 +561,15 @@ fun SettingsScreen(
                     when (currentDestination) {
                         SettingsDestination.HUB -> R.string.settings
                         SettingsDestination.CLOCK -> R.string.settings_clock_title
+                        SettingsDestination.STANDBY -> R.string.settings_standby_title
                         else -> selectedCategory?.titleRes ?: R.string.settings
                     },
                 ),
                 onBack = {
                     if (showClockScreen) {
                         showClockScreen = false
+                    } else if (showStandbyScreen && !directToCategory) {
+                        showStandbyScreen = false
                     } else if (selectedCategory != null && !directToCategory) {
                         selectedCategory = null
                     } else {
@@ -600,6 +624,34 @@ fun SettingsScreen(
                         },
                         onOpenSystemMetricsDialog = { showSystemMetricsSheet = true },
                     )
+                } else if (destination == SettingsDestination.STANDBY) {
+                    StandbySettingsContent(
+                        homePrefs = homePrefs,
+                        selectedClockStyle = selectedClockStyle,
+                        selectedClockFormat = selectedClockFormat,
+                        currentClockFontSpec = currentClockFontSpec,
+                        onOpenSystemDreamSettings = { context.openDreamSettings() },
+                        onOpenPreview = {
+                            context.startActivity(Intent(context, StandbyPreviewActivity::class.java))
+                        },
+                        onSelectNightMode = { mode ->
+                            scope.launch { prefsRepository.setStandbyNightMode(mode) }
+                        },
+                        onShowDateChange = { enabled ->
+                            scope.launch { prefsRepository.setStandbyShowDate(enabled) }
+                        },
+                        onOpenSystemMetrics = { showStandbyMetricsSheet = true },
+                        onShowTimelineChange = { enabled ->
+                            scope.launch { prefsRepository.setStandbyShowTimeline(enabled) }
+                        },
+                        onHideTimelineWhenLockedChange = { enabled ->
+                            scope.launch { prefsRepository.setStandbyHideTimelineWhenLocked(enabled) }
+                        },
+                        onShowMediaChange = { enabled ->
+                            scope.launch { prefsRepository.setStandbyShowMedia(enabled) }
+                        },
+                        onOpenClockSettings = { showClockScreen = true },
+                    )
                 } else {
                     Column(
                         modifier = Modifier
@@ -631,6 +683,7 @@ fun SettingsScreen(
                                 },
                                 onOpenIconPackDialog = { showIconPackDialog = true },
                                 onOpenClockDialog = { showClockScreen = true },
+                                onOpenStandbyDialog = { showStandbyScreen = true },
                             onOpenAppFontDialog = { showAppFontDialog = true },
                             onTextScaleChangeFinished = { percent ->
                                 scope.launch { prefsRepository.setTextSizeScale(percent) }
@@ -879,7 +932,9 @@ fun SettingsScreen(
                             onOpenLanguageDialog = { showLanguageDialog = true },
                         )
 
-                        SettingsDestination.CLOCK -> Unit
+                        SettingsDestination.CLOCK,
+                        SettingsDestination.STANDBY,
+                        -> Unit
                     }
                 }
                 }
@@ -1116,6 +1171,23 @@ fun SettingsScreen(
             },
             onDismiss = { showClockFontDialog = false },
         )
+    }
+
+    if (showStandbyMetricsSheet) {
+        NiagaraBottomSheet(onDismiss = { showStandbyMetricsSheet = false }) {
+            HeaderSystemMetricsSheet(
+                enabledMetrics = homePrefs.standbySystemMetrics,
+                description = stringResource(R.string.standby_system_info_desc),
+                onToggleMetric = { metric, enabled ->
+                    val updated = if (enabled) {
+                        homePrefs.standbySystemMetrics + metric
+                    } else {
+                        homePrefs.standbySystemMetrics - metric
+                    }
+                    scope.launch { prefsRepository.setStandbySystemMetrics(updated) }
+                },
+            )
+        }
     }
 
     if (showSystemMetricsSheet) {

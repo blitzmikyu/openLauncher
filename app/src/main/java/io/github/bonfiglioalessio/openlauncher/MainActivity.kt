@@ -61,6 +61,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -100,9 +101,13 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_SETTINGS = "open_settings"
+        const val EXTRA_OPEN_STANDBY_SETTINGS = "open_standby_settings"
 
         private val _homePressed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         val homePressed = _homePressed.asSharedFlow()
+
+        // State, not an event: the request can arrive before the NavHost collects it.
+        private val pendingStandbySettings = MutableStateFlow(false)
     }
 
     @Volatile
@@ -264,9 +269,23 @@ class MainActivity : ComponentActivity() {
                     val navController = rememberNavController()
 
                     LaunchedEffect(Unit) {
-                        if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) {
+                        if (intent.getBooleanExtra(EXTRA_OPEN_STANDBY_SETTINGS, false)) {
+                            intent.removeExtra(EXTRA_OPEN_STANDBY_SETTINGS)
+                            navController.navigate("settings/standby") {
+                                launchSingleTop = true
+                            }
+                        } else if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) {
                             intent.removeExtra(EXTRA_OPEN_SETTINGS)
                             navController.navigate("settings")
+                        }
+                        launch {
+                            pendingStandbySettings.collect { pending ->
+                                if (!pending) return@collect
+                                pendingStandbySettings.value = false
+                                navController.navigate("settings/standby") {
+                                    launchSingleTop = true
+                                }
+                            }
                         }
                         homePressed.collect {
                             if (navController.currentDestination?.route != "home") {
@@ -294,6 +313,12 @@ class MainActivity : ComponentActivity() {
                         composable("settings/weather") {
                             SettingsScreen(
                                 initialSection = SettingsInitialSection.WEATHER,
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+                        composable("settings/standby") {
+                            SettingsScreen(
+                                initialSection = SettingsInitialSection.STANDBY,
                                 onBack = { navController.popBackStack() },
                             )
                         }
@@ -478,6 +503,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_STANDBY_SETTINGS, false)) {
+            intent.removeExtra(EXTRA_OPEN_STANDBY_SETTINGS)
+            pendingStandbySettings.value = true
+            return
+        }
         if (::iconTransitionHost.isInitialized) {
             iconTransitionHost.onHomeIntent(intent)
         }
