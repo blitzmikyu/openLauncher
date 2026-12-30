@@ -1482,8 +1482,12 @@ internal fun NavigationAndSearchSettingsContent(
         configuration.smallestScreenWidthDp,
     )
     val rotationToggleAvailable = rotationLockIsEnforced(configuration.smallestScreenWidthDp)
-    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-    SectionHeader(stringResource(R.string.settings_subsection_wide))
+    if (rotationToggleAvailable || showWideSettings) {
+        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+    }
+    if (showWideSettings) {
+        SectionHeader(stringResource(R.string.settings_subsection_wide))
+    }
     if (rotationToggleAvailable) {
         SettingsToggle(
             title = stringResource(R.string.settings_allow_rotation),

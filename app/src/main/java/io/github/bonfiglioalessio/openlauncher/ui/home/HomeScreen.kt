@@ -1407,6 +1407,8 @@ fun HomeScreen(
             val listEndPad = maxOf(defaultEndPad, animatedWideSidePad)
             val contentStartPad = maxOf(appsStartPad, animatedWideSidePad)
             val contentEndPad = maxOf(appsEndPad, animatedWideSidePad)
+            val dockHorizontalPad = (24.dp - animatedWideSidePad).coerceAtLeast(0.dp)
+            val quickButtonHorizontalPad = (64.dp - animatedWideSidePad).coerceAtLeast(0.dp)
             val containerSize = LocalWindowInfo.current.containerSize
             val containerHeightDp = with(density) { containerSize.height.toDp() }
             val fillRowWidth = wideLayout.twoColumnActive ||
@@ -1783,7 +1785,7 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(
-                            horizontal = 24.dp,
+                            horizontal = dockHorizontalPad,
                             vertical = if (wideLayout.compactHeight) 10.dp else 18.dp,
                         ),
                     verticalArrangement = Arrangement.spacedBy(
@@ -1938,19 +1940,19 @@ fun HomeScreen(
                             onLongClick = { runGestureAction(longPressAction) },
                             modifier = Modifier
                                 .align(if (homePrefs.leftHandMode) Alignment.Start else Alignment.End)
-                                .padding(horizontal = 64.dp),
+                                .padding(horizontal = quickButtonHorizontalPad),
                         )
                     }
 
                     if (showChipsAtBottom) {
-                        renderQuickChipsRow(PaddingValues(horizontal = 24.dp))
+                        renderQuickChipsRow(PaddingValues(horizontal = dockHorizontalPad))
                     }
 
                     AnimatedVisibility(
                         visible = showMedia,
                         enter = fadeIn(tween(180)) + slideInVertically(tween(200)) { it / 3 },
                         exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 3 },
-                        modifier = Modifier.padding(horizontal = 24.dp),
+                        modifier = Modifier.padding(horizontal = dockHorizontalPad),
                     ) {
                         val activeMedia = mediaState ?: lastMediaState
                         if (activeMedia != null) {
@@ -1980,7 +1982,7 @@ fun HomeScreen(
                                 null
                             },
                             onVoiceLongClick = { modals.showEditAssistantApp = true },
-                            modifier = Modifier.padding(horizontal = 24.dp),
+                            modifier = Modifier.padding(horizontal = dockHorizontalPad),
                         )
                         BottomBarMode.GEMINI -> {
                             val isGeminiAssistant =
@@ -1994,7 +1996,7 @@ fun HomeScreen(
                                 assistantLabel = resolvedAssistantLabel,
                                 showVoiceAndLiveActions = isGeminiAssistant,
                                 onLongClick = { modals.showEditAssistantApp = true },
-                                modifier = Modifier.padding(horizontal = 24.dp),
+                                modifier = Modifier.padding(horizontal = dockHorizontalPad),
                             )
                         }
                         BottomBarMode.NONE -> Unit
@@ -2034,6 +2036,7 @@ fun HomeScreen(
                     nowMillis = nowMillis,
                     wideSidePaddingDp = wideLayout.wideSidePaddingDp,
                     iconSize = (32f * wideLayout.iconScale).dp,
+                    twoColumn = wideLayout.twoColumnActive,
                     onAppClick = { launchApp(it, false) },
                     onAppLongClick = { modals.modalApp = it },
                     onFolderClick = { modals.openFolderId = it },
