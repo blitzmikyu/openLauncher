@@ -1495,7 +1495,7 @@ fun HomeScreen(
                             onSystemInfoLongClick = { snapshot ->
                                 modals.systemInfoSheetSnapshot = snapshot
                             },
-                            modifier = Modifier.padding(start = defaultStartPad, end = defaultEndPad),
+                            modifier = Modifier.padding(start = listStartPad, end = listEndPad),
                         )
                     }
                 }
@@ -1505,7 +1505,7 @@ fun HomeScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = defaultStartPad, end = defaultEndPad),
+                                .padding(start = listStartPad, end = listEndPad),
                         ) {
                             if (homePrefs.showClock) {
                                 Spacer(modifier = Modifier.height(14.dp))
@@ -1550,7 +1550,7 @@ fun HomeScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = defaultStartPad, end = defaultEndPad),
+                                .padding(start = listStartPad, end = listEndPad),
                         ) {
                             if (homePrefs.showClock) {
                                 Spacer(modifier = Modifier.height(14.dp))
@@ -1585,7 +1585,7 @@ fun HomeScreen(
                 if (showChipsAboveFavorites) {
                     item(key = "home_quick_chips") {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            renderQuickChipsRow(PaddingValues(start = defaultStartPad, end = defaultEndPad))
+                            renderQuickChipsRow(PaddingValues(start = listStartPad, end = listEndPad))
                             Spacer(modifier = Modifier.height(12.dp))
                         }
                     }

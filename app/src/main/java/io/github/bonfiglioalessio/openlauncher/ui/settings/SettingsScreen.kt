@@ -83,6 +83,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleTimePickerD
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditFavoritesSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditQuickChipsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditWidgetsSheet
+import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
 import io.github.bonfiglioalessio.openlauncher.ui.home.PickFavoriteAppsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
@@ -896,7 +897,8 @@ fun SettingsScreen(
                                     scope.launch { prefsRepository.setAlphabetRailPositionPercent(percent) }
                                 },
                                 showWideSettings = LocalConfiguration.current.let {
-                                    it.smallestScreenWidthDp >= 600 || it.screenWidthDp > 600
+                                    it.smallestScreenWidthDp >= LARGE_SCREEN_SW_DP ||
+                                        it.screenWidthDp >= LARGE_SCREEN_SW_DP
                                 },
                                 onAllowHomeRotationChange = { enabled ->
                                     scope.launch { prefsRepository.setAllowHomeRotation(enabled) }

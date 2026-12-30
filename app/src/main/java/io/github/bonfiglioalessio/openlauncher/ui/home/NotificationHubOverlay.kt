@@ -187,13 +187,13 @@ fun NotificationHubOverlay(
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.78f))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
-            .navigationBarsPadding()
-            .padding(horizontal = horizontalPad),
+            .navigationBarsPadding(),
     ) {
         OverlayHeader(
             title = stringResource(R.string.hub_title),
             onBack = onClose,
             count = notifications.size,
+            modifier = Modifier.padding(horizontal = horizontalPad),
         ) {
             if (notifications.isNotEmpty()) {
                 OverlayHeaderTextAction(text = stringResource(R.string.hub_clear_all), onClick = onClearAll)
@@ -206,6 +206,7 @@ fun NotificationHubOverlay(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = horizontalPad)
                     .clip(RoundedCornerShape(18.dp))
                     .background(Color.White.copy(alpha = 0.065f))
                     .padding(16.dp),
@@ -253,6 +254,8 @@ fun NotificationHubOverlay(
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
+                start = horizontalPad,
+                end = horizontalPad,
                 top = 4.dp,
                 bottom = 24.dp,
             ),
@@ -316,7 +319,8 @@ fun NotificationHubOverlay(
         if (mutedPackages.isNotEmpty()) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .padding(horizontal = horizontalPad),
             ) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
