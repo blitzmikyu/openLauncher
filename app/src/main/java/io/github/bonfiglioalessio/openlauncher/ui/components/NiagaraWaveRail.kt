@@ -55,7 +55,9 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
@@ -294,14 +296,17 @@ fun computeRailMetrics(
     val scale = engagementScale.coerceIn(0.8f, 1.6f)
     val clampedFontScale = systemFontScale.coerceIn(0.85f, 1.35f)
     val heightScale = clampedFontScale.coerceAtLeast(1f)
-    val maxHeightFraction = (0.56f + (heightScale - 1f) * 0.52f).coerceIn(0.56f, 0.74f)
-    val maxRailHeightDp = (screenHeightDp * maxHeightFraction).coerceAtLeast(140f)
+    val baseMaxFraction = (0.56f + (heightScale - 1f) * 0.52f).coerceIn(0.56f, 0.74f)
+    val maxHeightFraction = if (screenHeightDp < 560f) maxOf(baseMaxFraction, 0.76f) else baseMaxFraction
+    val maxRailHeightDp = (screenHeightDp * maxHeightFraction)
+        .coerceAtMost((screenHeightDp - 84f).coerceAtLeast(140f))
+        .coerceAtLeast(140f)
     val desiredRowHeightDp = 19f * heightScale * scale
     val railHeightDp = (entryCount.coerceAtLeast(0) * desiredRowHeightDp).coerceIn(140f, maxRailHeightDp)
     val slotHeightDp = if (entryCount > 0) railHeightDp / entryCount else desiredRowHeightDp
 
     val desiredLetterDp = 13f * clampedFontScale * scale
-    val maxLetterDp = (slotHeightDp * 0.84f).coerceAtLeast(9f)
+    val maxLetterDp = (slotHeightDp * 0.84f).coerceAtLeast(7f).coerceAtMost(slotHeightDp)
     val letterFontSizeDp = desiredLetterDp.coerceAtMost(maxLetterDp)
     val letterLineHeightDp = (letterFontSizeDp + 1f).coerceAtMost(slotHeightDp.coerceAtLeast(letterFontSizeDp))
     val letterWidthDp = (letterFontSizeDp * 1.55f).coerceIn(22f, 28f * scale)
@@ -788,7 +793,14 @@ fun NiagaraWaveRail(
             val typography = MaterialTheme.typography
             val railTextShadow = LocalOverlayText.current.shadow
             val railTextStyle = remember(typography, railTextShadow) {
-                typography.labelSmall.copy(shadow = railTextShadow)
+                typography.labelSmall.copy(
+                    shadow = railTextShadow,
+                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                    lineHeightStyle = LineHeightStyle(
+                        alignment = LineHeightStyle.Alignment.Center,
+                        trim = LineHeightStyle.Trim.Both,
+                    ),
+                )
             }
             entries.forEachIndexed { index, entry ->
                 val waveItemModifier = Modifier.graphicsLayer {
@@ -818,51 +830,48 @@ fun NiagaraWaveRail(
                     alpha = currentRailAlpha * (if (progress > 0.01f) wave.alpha else currentRestingAlpha)
                 }
 
-                if (entry == RailEntry.Work || entry == RailEntry.Private || entry == RailEntry.Folders) {
-                    Box(
-                        modifier = Modifier
-                            .width(metrics.letterWidthDp.dp)
-                            .height(metrics.letterLineHeightDp.dp)
-                            .then(waveItemModifier),
-                        contentAlignment = Alignment.Center,
-                    ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .width(metrics.letterWidthDp.dp)
+                        .then(waveItemModifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (entry == RailEntry.Work || entry == RailEntry.Private || entry == RailEntry.Folders) {
                         Icon(
                             painter = painterResource(
                                 when (entry) {
                                     RailEntry.Private -> R.drawable.ic_lock
                                     RailEntry.Folders -> R.drawable.ic_folder
                                     else -> R.drawable.ic_work
-                                }
+                                },
                             ),
                             contentDescription = null,
                             tint = LocalOverlayText.current.text,
                             modifier = Modifier.size((metrics.letterFontSizeDp * 0.95f).dp),
                         )
-                    }
-                } else {
-                    val label = when (entry) {
-                        RailEntry.Favorites -> "☆"
-                        is RailEntry.Letter -> entry.char.toString()
-                        RailEntry.Launcher -> "°"
-                        RailEntry.Folders,
-                        RailEntry.Work,
-                        RailEntry.Private -> ""
-                    }
+                    } else {
+                        val label = when (entry) {
+                            RailEntry.Favorites -> "☆"
+                            is RailEntry.Letter -> entry.char.toString()
+                            RailEntry.Launcher -> "°"
+                            RailEntry.Folders,
+                            RailEntry.Work,
+                            RailEntry.Private -> ""
+                        }
 
-                    Text(
-                        text = label,
-                        fontSize = letterFontSizeSp,
-                        lineHeight = letterLineHeightSp,
-                        maxLines = 1,
-                        softWrap = false,
-                        fontWeight = FontWeight.SemiBold,
-                        color = LocalOverlayText.current.text,
-                        textAlign = TextAlign.Center,
-                        style = railTextStyle,
-                        modifier = Modifier
-                            .width(metrics.letterWidthDp.dp)
-                            .then(waveItemModifier),
-                    )
+                        Text(
+                            text = label,
+                            fontSize = letterFontSizeSp,
+                            lineHeight = letterLineHeightSp,
+                            maxLines = 1,
+                            softWrap = false,
+                            fontWeight = FontWeight.SemiBold,
+                            color = LocalOverlayText.current.text,
+                            textAlign = TextAlign.Center,
+                            style = railTextStyle,
+                        )
+                    }
                 }
             }
         }

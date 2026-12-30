@@ -90,7 +90,12 @@ fun FolderPopupSheet(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 6.dp),
+            .padding(
+                start = if (appsTwoColumn) 28.dp else 20.dp,
+                end = if (appsTwoColumn) 28.dp else 20.dp,
+                top = if (appsTwoColumn) 8.dp else 6.dp,
+                bottom = if (appsTwoColumn) 12.dp else 6.dp,
+            ),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -138,7 +143,10 @@ fun FolderPopupSheet(
 
         HorizontalDivider(
             color = SheetInk.copy(alpha = 0.10f),
-            modifier = Modifier.padding(vertical = 8.dp),
+            modifier = Modifier.padding(
+                top = if (appsTwoColumn) 10.dp else 8.dp,
+                bottom = if (appsTwoColumn) 12.dp else 8.dp,
+            ),
         )
 
         if (resolvedWidget != null && widgetHostManager != null) {
@@ -286,6 +294,7 @@ fun FolderPopupSheet(
                 val appRows = remember(folder.apps) { folder.apps.chunked(2) }
                 val shortcutRows = remember(folder.shortcuts) { folder.shortcuts.chunked(2) }
                 LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = maxAppsHeight),
@@ -296,7 +305,7 @@ fun FolderPopupSheet(
                     ) { pair ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(24.dp),
                         ) {
                             Box(modifier = Modifier.weight(1f)) { renderApp(pair[0]) }
                             if (pair.size > 1) {
@@ -312,7 +321,7 @@ fun FolderPopupSheet(
                     ) { pair ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(24.dp),
                         ) {
                             Box(modifier = Modifier.weight(1f)) { renderShortcut(pair[0]) }
                             if (pair.size > 1) {
